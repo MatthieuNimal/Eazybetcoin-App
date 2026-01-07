@@ -22,16 +22,21 @@ export function getWeekDates(timezone: string = 'Europe/Paris') {
   const day = parseInt(getPart('day'));
 
   const currentDate = new Date(year, month, day);
-  currentDate.setHours(0, 0, 0, 0);
+  const dayOfWeek = currentDate.getDay();
+  const daysUntilMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
 
-  const endDate = new Date(currentDate);
-  endDate.setDate(currentDate.getDate() + 14);
-  endDate.setHours(23, 59, 59, 999);
+  const monday = new Date(currentDate);
+  monday.setDate(currentDate.getDate() + daysUntilMonday);
+  monday.setHours(0, 0, 0, 0);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
 
   return {
-    start: currentDate.toISOString(),
-    end: endDate.toISOString(),
-    weekLabel: `${currentDate.getDate().toString().padStart(2, '0')}/${(currentDate.getMonth() + 1).toString().padStart(2, '0')} au ${endDate.getDate().toString().padStart(2, '0')}/${(endDate.getMonth() + 1).toString().padStart(2, '0')}`,
+    start: monday.toISOString(),
+    end: sunday.toISOString(),
+    weekLabel: `${monday.getDate().toString().padStart(2, '0')}/${(monday.getMonth() + 1).toString().padStart(2, '0')} au ${sunday.getDate().toString().padStart(2, '0')}/${(sunday.getMonth() + 1).toString().padStart(2, '0')}`,
   };
 }
 
@@ -41,7 +46,6 @@ export const CHALLENGE_LEAGUES = [
   'soccer_spain_la_liga',
   'soccer_italy_serie_a',
   'soccer_germany_bundesliga',
-  'soccer_uefa_champs_league',
 ];
 
 export const LEAGUE_NAMES: Record<string, string> = {
@@ -50,5 +54,4 @@ export const LEAGUE_NAMES: Record<string, string> = {
   'soccer_spain_la_liga': 'La Liga',
   'soccer_italy_serie_a': 'Serie A',
   'soccer_germany_bundesliga': 'Bundesliga',
-  'soccer_uefa_champs_league': 'Champions League',
 };

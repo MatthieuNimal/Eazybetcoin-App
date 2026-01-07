@@ -114,7 +114,11 @@ export default function ChallengeDetailPage() {
             odds_draw,
             odds_b,
             start_time,
+            match_date,
             status,
+            score_a,
+            score_b,
+            competition,
             team_a_image,
             team_b_image
           )

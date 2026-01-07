@@ -39,10 +39,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
 
     const { data: existingChallenges, error: checkError } = await supabase
       .from('challenges')
-      .select('*')
+      .select('*, challenge_matches(count)')
       .eq('sport', 'football')
-      .eq('status', 'active')
-      .gte('end_date', new Date().toISOString());
+      .gte('start_date', weekDates.start)
+      .lte('start_date', weekDates.end);
 
     if (checkError) {
       debugInfo.last_error_message = `Database error: ${checkError.message}`;
@@ -52,30 +52,29 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
 
     if (existingChallenges && existingChallenges.length > 0) {
       const existingChallenge = existingChallenges[0];
+      const matchesCount = existingChallenge.challenge_matches?.[0]?.count || 0;
 
-      const { data: matchesCount } = await supabase
-        .from('challenge_matches')
-        .select('id', { count: 'exact' })
-        .eq('challenge_id', existingChallenge.id);
+      if (matchesCount > 0) {
+        const { data: gridsCount } = await supabase
+          .from('challenge_grids')
+          .select('id', { count: 'exact' })
+          .eq('challenge_id', existingChallenge.id);
 
-      const { data: gridsCount } = await supabase
-        .from('challenge_grids')
-        .select('id', { count: 'exact' })
-        .eq('challenge_id', existingChallenge.id);
+        debugInfo.api_status = 'OK';
+        debugInfo.matches_found_count = matchesCount;
+        debugInfo.challenge_created = true;
+        debugInfo.response_time_ms = Date.now() - startTime;
 
-      debugInfo.api_status = 'OK';
-      debugInfo.matches_found_count = matchesCount?.length || 0;
-      debugInfo.challenge_created = true;
-      debugInfo.response_time_ms = Date.now() - startTime;
-
-      return {
-        challenge: {
-          ...existingChallenge,
-          matches_count: matchesCount?.length || 0,
-          participants_count: gridsCount?.length || 0,
-        },
-        debug: debugInfo,
-      };
+        return {
+          challenge: {
+            ...existingChallenge,
+            matches_count: matchesCount,
+            participants_count: gridsCount?.length || 0,
+          },
+          debug: debugInfo,
+          message: 'Challenge existant avec matchs figés',
+        };
+      }
     }
 
     const apiKey = process.env.ODDS_API_KEY;
@@ -179,11 +178,12 @@ async function fetchMatchesFromAPI(
       if (Array.isArray(data)) {
         const leagueName = LEAGUE_NAMES[league] || league;
 
+        const now = new Date();
         const filteredMatches = data.filter((match: any) => {
           const matchDate = new Date(match.commence_time);
           const start = new Date(startDate);
           const end = new Date(endDate);
-          return matchDate >= start && matchDate <= end;
+          return matchDate >= start && matchDate <= end && matchDate > now;
         });
 
         for (const match of filteredMatches) {
