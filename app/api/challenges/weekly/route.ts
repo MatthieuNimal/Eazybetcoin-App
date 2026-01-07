@@ -38,6 +38,12 @@ export async function GET(request: NextRequest) {
           challenge_created: false,
           last_error_message: error.message,
           response_time_ms: 0,
+          challenge_found: false,
+          challenge_id: null,
+          challenge_matches_count: 0,
+          api_called: false,
+          matches_from_api: 0,
+          matches_linked_to_challenge: 0,
         },
       },
       { status: 500 }

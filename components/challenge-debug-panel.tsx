@@ -12,9 +12,12 @@ interface DebugInfo {
   challenge_created: boolean;
   last_error_message: string | null;
   response_time_ms: number;
-  backfill_called?: boolean;
-  backfill_matches_found?: number;
-  backfill_matches_inserted?: number;
+  challenge_found: boolean;
+  challenge_id: string | null;
+  challenge_matches_count: number;
+  api_called: boolean;
+  matches_from_api: number;
+  matches_linked_to_challenge: number;
 }
 
 interface ChallengeDebugPanelProps {
@@ -84,22 +87,55 @@ export function ChallengeDebugPanel({ debugInfo }: ChallengeDebugPanelProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <span className="text-white/50 w-32">Challenge Found:</span>
+          <span className={`font-semibold ${debugInfo.challenge_found ? 'text-emerald-400' : 'text-red-400'}`}>
+            {debugInfo.challenge_found ? '✓ Yes' : '✗ No'}
+          </span>
+        </div>
+
+        {debugInfo.challenge_id && (
+          <div className="flex items-center gap-2">
+            <span className="text-white/50 w-32">Challenge ID:</span>
+            <span className="text-white/60 text-xs font-mono">{debugInfo.challenge_id.substring(0, 8)}...</span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <span className="text-white/50 w-32">Challenge Matchs:</span>
+          <span className={`font-semibold ${debugInfo.challenge_matches_count > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            {debugInfo.challenge_matches_count}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-white/50 w-32">API Called:</span>
+          <span className="text-white/80">{debugInfo.api_called ? '✓ Yes' : '✗ No'}</span>
+        </div>
+
+        {debugInfo.api_called && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="text-white/50 w-32">Matchs from API:</span>
+              <span className="text-white/80 font-semibold">{debugInfo.matches_from_api}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-white/50 w-32">Matchs Linked:</span>
+              <span className="text-white/80 font-semibold">{debugInfo.matches_linked_to_challenge}</span>
+            </div>
+          </>
+        )}
+
+        <div className="flex items-center gap-2">
           <span className="text-white/50 w-32">Response Time:</span>
           <span className="text-white/80">{debugInfo.response_time_ms}ms</span>
         </div>
 
-        {debugInfo.backfill_called && (
-          <div className="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-            <div className="text-amber-500 font-semibold text-sm mb-2">📦 Backfill Exécuté</div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-white/50 w-32">Matchs trouvés:</span>
-                <span className="text-white/80 font-semibold">{debugInfo.backfill_matches_found || 0}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-white/50 w-32">Matchs insérés:</span>
-                <span className="text-white/80 font-semibold">{debugInfo.backfill_matches_inserted || 0}</span>
-              </div>
+        {debugInfo.challenge_found && debugInfo.challenge_matches_count === 0 && (
+          <div className="mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+            <div className="text-red-400 font-semibold text-sm mb-1">🚨 BUG BLOQUANT</div>
+            <div className="text-red-300 text-xs">
+              Challenge trouvé mais aucun match lié. Cet état ne devrait jamais exister.
             </div>
           </div>
         )}

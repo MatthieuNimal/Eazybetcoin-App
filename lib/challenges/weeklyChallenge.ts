@@ -10,6 +10,12 @@ export interface WeeklyChallengeDebugInfo {
   challenge_created: boolean;
   last_error_message: string | null;
   response_time_ms: number;
+  challenge_found: boolean;
+  challenge_id: string | null;
+  challenge_matches_count: number;
+  api_called: boolean;
+  matches_from_api: number;
+  matches_linked_to_challenge: number;
 }
 
 export interface WeeklyChallengeResponse {
@@ -30,6 +36,12 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     challenge_created: false,
     last_error_message: null,
     response_time_ms: 0,
+    challenge_found: false,
+    challenge_id: null,
+    challenge_matches_count: 0,
+    api_called: false,
+    matches_from_api: 0,
+    matches_linked_to_challenge: 0,
   };
 
   try {
@@ -55,6 +67,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       const existingChallenge = existingChallenges[0];
       const matchesCount = existingChallenge.challenge_matches?.[0]?.count || 0;
 
+      debugInfo.challenge_found = true;
+      debugInfo.challenge_id = existingChallenge.id;
+      debugInfo.challenge_matches_count = matchesCount;
+
       if (matchesCount > 0) {
         const { data: gridsCount } = await supabase
           .from('challenge_grids')
@@ -75,6 +91,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
           debug: debugInfo,
           message: 'Challenge existant avec matchs figés',
         };
+      } else {
+        debugInfo.last_error_message = 'BUG: Challenge exists but has no matches linked. This should never happen.';
+        debugInfo.response_time_ms = Date.now() - startTime;
+        return { challenge: null, debug: debugInfo };
       }
     }
 
@@ -85,7 +105,9 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       return { challenge: null, debug: debugInfo };
     }
 
+    debugInfo.api_called = true;
     const availableMatches = await fetchMatchesFromAPI(apiKey, weekDates.start, weekDates.end, debugInfo);
+    debugInfo.matches_from_api = availableMatches.length;
 
     if (availableMatches.length === 0) {
       debugInfo.api_status = 'NO_MATCHES';
@@ -136,6 +158,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     }
 
     debugInfo.challenge_created = true;
+    debugInfo.challenge_found = true;
+    debugInfo.challenge_id = newChallenge.id;
+    debugInfo.matches_linked_to_challenge = newChallenge.matches?.length || 0;
+    debugInfo.challenge_matches_count = newChallenge.matches?.length || 0;
     debugInfo.api_status = 'OK';
     debugInfo.response_time_ms = Date.now() - startTime;
 
