@@ -1,0 +1,268 @@
+import { getWeekDates, CHALLENGE_LEAGUES, LEAGUE_NAMES } from './config';
+
+export interface WeeklyChallengeDebugInfo {
+  api_status: 'OK' | 'ERROR' | 'NO_MATCHES';
+  week_start: string;
+  week_end: string;
+  leagues_selected: string[];
+  odds_api_request_count: number;
+  matches_found_count: number;
+  challenge_created: boolean;
+  last_error_message: string | null;
+  response_time_ms: number;
+}
+
+export interface WeeklyChallengeResponse {
+  challenge: any | null;
+  message?: string;
+  debug: WeeklyChallengeDebugInfo;
+}
+
+export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallengeResponse> {
+  const startTime = Date.now();
+  const debugInfo: WeeklyChallengeDebugInfo = {
+    api_status: 'ERROR',
+    week_start: '',
+    week_end: '',
+    leagues_selected: CHALLENGE_LEAGUES,
+    odds_api_request_count: 0,
+    matches_found_count: 0,
+    challenge_created: false,
+    last_error_message: null,
+    response_time_ms: 0,
+  };
+
+  try {
+    const weekDates = getWeekDates('Europe/Paris');
+    debugInfo.week_start = weekDates.start;
+    debugInfo.week_end = weekDates.end;
+
+    const { data: existingChallenges, error: checkError } = await supabase
+      .from('challenges')
+      .select('*')
+      .eq('sport', 'football')
+      .eq('status', 'active')
+      .gte('end_date', new Date().toISOString());
+
+    if (checkError) {
+      debugInfo.last_error_message = `Database error: ${checkError.message}`;
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
+
+    if (existingChallenges && existingChallenges.length > 0) {
+      const existingChallenge = existingChallenges[0];
+
+      const { data: matchesCount } = await supabase
+        .from('challenge_matches')
+        .select('id', { count: 'exact' })
+        .eq('challenge_id', existingChallenge.id);
+
+      const { data: gridsCount } = await supabase
+        .from('challenge_grids')
+        .select('id', { count: 'exact' })
+        .eq('challenge_id', existingChallenge.id);
+
+      debugInfo.api_status = 'OK';
+      debugInfo.matches_found_count = matchesCount?.length || 0;
+      debugInfo.challenge_created = true;
+      debugInfo.response_time_ms = Date.now() - startTime;
+
+      return {
+        challenge: {
+          ...existingChallenge,
+          matches_count: matchesCount?.length || 0,
+          participants_count: gridsCount?.length || 0,
+        },
+        debug: debugInfo,
+      };
+    }
+
+    const apiKey = process.env.ODDS_API_KEY;
+    if (!apiKey) {
+      debugInfo.last_error_message = 'ODDS_API_KEY not found in environment';
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
+
+    const availableMatches = await fetchMatchesFromAPI(apiKey, weekDates.start, weekDates.end, debugInfo);
+
+    if (availableMatches.length === 0) {
+      debugInfo.api_status = 'NO_MATCHES';
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return {
+        challenge: null,
+        message: 'Aucun match disponible pour créer un challenge cette semaine',
+        debug: debugInfo,
+      };
+    }
+
+    debugInfo.matches_found_count = availableMatches.length;
+
+    const challengeName = `Challenge Foot - Du ${weekDates.weekLabel}`;
+
+    const { data: newChallenge, error: createError } = await supabase
+      .from('challenges')
+      .insert({
+        name: challengeName,
+        description: `Pronostique les scores des matchs des 2 prochaines semaines. Mode indépendant du jeu principal.`,
+        sport: 'football',
+        start_date: weekDates.start,
+        end_date: weekDates.end,
+        entry_price: 0,
+        prize_pool: 100,
+        rules: `Score exact : (100 × cote) + 150 points\nRésultat correct : 100 × cote points\nMauvais pronostic : 0 point`,
+        status: 'active',
+      })
+      .select()
+      .single();
+
+    if (createError || !newChallenge) {
+      debugInfo.last_error_message = `Error creating challenge: ${createError?.message || 'Unknown error'}`;
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
+
+    debugInfo.challenge_created = true;
+
+    await addMatchesToChallenge(supabase, newChallenge.id, availableMatches);
+
+    const { data: matchesCount } = await supabase
+      .from('challenge_matches')
+      .select('id', { count: 'exact' })
+      .eq('challenge_id', newChallenge.id);
+
+    debugInfo.api_status = 'OK';
+    debugInfo.response_time_ms = Date.now() - startTime;
+
+    return {
+      challenge: {
+        ...newChallenge,
+        matches_count: matchesCount?.length || 0,
+        participants_count: 0,
+      },
+      debug: debugInfo,
+    };
+  } catch (error: any) {
+    debugInfo.last_error_message = error.message;
+    debugInfo.response_time_ms = Date.now() - startTime;
+    return { challenge: null, debug: debugInfo };
+  }
+}
+
+async function fetchMatchesFromAPI(
+  apiKey: string,
+  startDate: string,
+  endDate: string,
+  debugInfo: WeeklyChallengeDebugInfo
+): Promise<any[]> {
+  const allMatches: any[] = [];
+
+  for (const league of CHALLENGE_LEAGUES) {
+    try {
+      debugInfo.odds_api_request_count++;
+
+      const url = `https://api.the-odds-api.com/v4/sports/${league}/odds/?regions=eu&markets=h2h&apiKey=${apiKey}`;
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        continue;
+      }
+
+      const data = await response.json();
+
+      if (Array.isArray(data)) {
+        const leagueName = LEAGUE_NAMES[league] || league;
+
+        const filteredMatches = data.filter((match: any) => {
+          const matchDate = new Date(match.commence_time);
+          const start = new Date(startDate);
+          const end = new Date(endDate);
+          return matchDate >= start && matchDate <= end;
+        });
+
+        for (const match of filteredMatches) {
+          if (!match.bookmakers || match.bookmakers.length === 0) {
+            continue;
+          }
+
+          const bookmaker = match.bookmakers[0];
+          const h2hMarket = bookmaker.markets?.find((m: any) => m.key === 'h2h');
+          if (!h2hMarket || !h2hMarket.outcomes) {
+            continue;
+          }
+
+          const homeOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.home_team);
+          const awayOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.away_team);
+          const drawOutcome = h2hMarket.outcomes.find((o: any) => o.name === 'Draw');
+
+          if (!homeOutcome || !awayOutcome || !drawOutcome) {
+            continue;
+          }
+
+          allMatches.push({
+            home_team: match.home_team,
+            away_team: match.away_team,
+            odds_home: homeOutcome.price,
+            odds_away: awayOutcome.price,
+            odds_draw: drawOutcome.price,
+            commence_time: match.commence_time,
+            league: leagueName,
+            external_api_id: match.id,
+          });
+        }
+      }
+    } catch (leagueError) {
+      continue;
+    }
+  }
+
+  return allMatches;
+}
+
+async function addMatchesToChallenge(supabase: any, challengeId: string, matches: any[]) {
+  let orderPosition = 0;
+
+  for (const matchData of matches) {
+    const { data: existingMatch } = await supabase
+      .from('matches')
+      .select('id')
+      .eq('external_api_id', matchData.external_api_id)
+      .maybeSingle();
+
+    let matchId = existingMatch?.id;
+
+    if (!matchId) {
+      const { data: newMatch } = await supabase
+        .from('matches')
+        .insert({
+          team_a: matchData.home_team,
+          team_b: matchData.away_team,
+          odds_a: matchData.odds_home,
+          odds_b: matchData.odds_away,
+          odds_draw: matchData.odds_draw,
+          match_date: matchData.commence_time,
+          competition: matchData.league,
+          status: 'upcoming',
+          match_mode: 'real',
+          sport_type: 'soccer',
+          external_api_id: matchData.external_api_id,
+        })
+        .select('id')
+        .single();
+
+      matchId = newMatch?.id;
+    }
+
+    if (matchId) {
+      await supabase
+        .from('challenge_matches')
+        .insert({
+          challenge_id: challengeId,
+          match_id: matchId,
+          order_position: orderPosition++,
+        });
+    }
+  }
+}
