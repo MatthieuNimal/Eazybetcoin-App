@@ -105,7 +105,7 @@ export default function ChallengeDetailPage() {
         setChallenge(challengeData);
       }
 
-      const { data: challengeMatches } = await supabase
+      const { data: challengeMatches, error: matchesError } = await supabase
         .from('challenge_matches')
         .select(`
           *,
@@ -127,6 +127,10 @@ export default function ChallengeDetailPage() {
         `)
         .eq('challenge_id', challengeId)
         .order('order_position', { ascending: true });
+
+      console.log('[Challenge Detail] Fetched matches:', challengeMatches?.length || 0, 'matches');
+      console.log('[Challenge Detail] Matches error:', matchesError);
+      console.log('[Challenge Detail] First match:', challengeMatches?.[0]);
 
       if (challengeMatches) {
         setMatches(challengeMatches);
