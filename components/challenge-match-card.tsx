@@ -12,8 +12,7 @@ interface ChallengeMatchCardProps {
       odds_a: number;
       odds_draw: number;
       odds_b: number;
-      start_time: string;
-      match_date?: string;
+      match_date: string;
       competition?: string;
       status?: string;
       score_a?: number;
@@ -59,7 +58,7 @@ function calculateMatchPoints(
 
 function getMatchStatus(match: any, prediction: any) {
   const now = new Date();
-  const kickoff = new Date(match.match.match_date || match.match.start_time);
+  const kickoff = new Date(match.match.match_date);
   const hasStarted = now >= kickoff;
   const isFinished = match.match.status === 'finished';
 
@@ -108,7 +107,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
     }
   };
 
-  const kickoffDate = new Date(match.match.match_date || match.match.start_time);
+  const kickoffDate = new Date(match.match.match_date);
   const dateStr = kickoffDate.toLocaleDateString('fr-FR', {
     day: '2-digit',
     month: 'short',

@@ -32,8 +32,11 @@ interface ChallengeMatch {
     odds_a: number;
     odds_draw: number;
     odds_b: number;
-    start_time: string;
+    match_date: string;
     status: string;
+    score_a?: number;
+    score_b?: number;
+    competition?: string;
     team_a_image?: string;
     team_b_image?: string;
   };
@@ -113,7 +116,6 @@ export default function ChallengeDetailPage() {
             odds_a,
             odds_draw,
             odds_b,
-            start_time,
             match_date,
             status,
             score_a,
