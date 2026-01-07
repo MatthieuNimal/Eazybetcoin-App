@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Trophy, Info, Users, Lock, Unlock, CheckCircle2, Clock, Calendar } from 'lucide-react';
+import { ArrowLeft, Trophy, Info, Users, Calendar } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { ChallengeCountdown } from '@/components/challenge-countdown';
+import { ChallengeMatchCard } from '@/components/challenge-match-card';
 
 interface Challenge {
   id: string;
@@ -48,6 +50,8 @@ interface Prediction {
   challenge_match_id: string;
   predicted_home_score: number;
   predicted_away_score: number;
+  is_validated: boolean;
+  validated_at?: string;
 }
 
 interface LeaderboardEntry {
@@ -165,6 +169,8 @@ export default function ChallengeDetailPage() {
                   challenge_match_id: pred.challenge_match_id,
                   predicted_home_score: pred.predicted_home_score,
                   predicted_away_score: pred.predicted_away_score,
+                  is_validated: pred.is_validated || false,
+                  validated_at: pred.validated_at,
                 };
               });
               setPredictions(predMap);
@@ -188,54 +194,36 @@ export default function ChallengeDetailPage() {
     }
   };
 
-  const handleScoreChange = (matchId: string, team: 'home' | 'away', value: string) => {
-    if (userGrid?.is_validated) return;
-
-    const numValue = parseInt(value) || 0;
-    if (numValue < 0 || numValue > 99) return;
-
-    setPredictions((prev) => ({
-      ...prev,
-      [matchId]: {
-        challenge_match_id: matchId,
-        predicted_home_score: team === 'home' ? numValue : prev[matchId]?.predicted_home_score || 0,
-        predicted_away_score: team === 'away' ? numValue : prev[matchId]?.predicted_away_score || 0,
-      },
-    }));
-  };
-
-  const handleValidateGrid = async () => {
-    if (!userGrid || userGrid.is_validated) return;
-    if (Object.keys(predictions).length !== matches.length) {
-      alert('Veuillez remplir tous les scores avant de valider votre grille.');
-      return;
-    }
+  const handleValidateMatch = async (matchId: string, homeScore: number, awayScore: number) => {
+    if (!userGrid) return;
 
     try {
       const { supabase } = await import('@/lib/supabase-client');
 
-      for (const pred of Object.values(predictions)) {
-        await supabase
-          .from('challenge_predictions')
-          .upsert({
-            grid_id: userGrid.id,
-            challenge_match_id: pred.challenge_match_id,
-            predicted_home_score: pred.predicted_home_score,
-            predicted_away_score: pred.predicted_away_score,
-          });
-      }
-
       await supabase
-        .from('challenge_grids')
-        .update({
+        .from('challenge_predictions')
+        .upsert({
+          grid_id: userGrid.id,
+          challenge_match_id: matchId,
+          predicted_home_score: homeScore,
+          predicted_away_score: awayScore,
           is_validated: true,
           validated_at: new Date().toISOString(),
-        })
-        .eq('id', userGrid.id);
+        });
 
-      fetchChallengeData();
+      setPredictions((prev) => ({
+        ...prev,
+        [matchId]: {
+          challenge_match_id: matchId,
+          predicted_home_score: homeScore,
+          predicted_away_score: awayScore,
+          is_validated: true,
+          validated_at: new Date().toISOString(),
+        },
+      }));
     } catch (error) {
-      console.error('Error validating grid:', error);
+      console.error('Error validating match:', error);
+      alert('Erreur lors de la validation du pronostic');
     }
   };
 
@@ -315,101 +303,19 @@ export default function ChallengeDetailPage() {
       <div className="max-w-2xl mx-auto px-4 py-6">
         {activeTab === 'matches' && (
           <div className="space-y-4">
-            {userGrid?.is_validated && (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-3">
-                <Lock size={20} className="text-emerald-500 flex-shrink-0" />
-                <div className="flex-1">
-                  <div className="font-semibold text-white text-sm mb-0.5">Grille Validée</div>
-                  <div className="text-emerald-400/80 text-xs">
-                    Vos pronostics sont verrouillés et comptabilisés
-                  </div>
-                </div>
-                <CheckCircle2 size={24} className="text-emerald-500" />
-              </div>
-            )}
-
             {matches.length === 0 ? (
               <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
                 <div className="text-white/60">Aucun match disponible pour ce challenge</div>
               </div>
             ) : (
-              <>
-                {matches.map((cm) => (
-                  <div
-                    key={cm.id}
-                    className={`glassmorphism border rounded-2xl p-4 ${
-                      userGrid?.is_validated
-                        ? 'border-[#30363D] opacity-80'
-                        : 'border-[#30363D] hover:border-[#C1322B]/30'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex-1 text-center">
-                        <div className="font-bold text-white mb-1">{cm.match.team_a}</div>
-                        <div className="text-xs text-white/50">
-                          Cote: {cm.match.odds_a.toFixed(2)}
-                        </div>
-                      </div>
-                      <div className="px-4 text-white/40">vs</div>
-                      <div className="flex-1 text-center">
-                        <div className="font-bold text-white mb-1">{cm.match.team_b}</div>
-                        <div className="text-xs text-white/50">
-                          Cote: {cm.match.odds_b.toFixed(2)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-center gap-4">
-                      <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        value={predictions[cm.id]?.predicted_home_score || 0}
-                        onChange={(e) => handleScoreChange(cm.id, 'home', e.target.value)}
-                        disabled={userGrid?.is_validated}
-                        className={`w-16 h-12 text-center text-xl font-bold bg-white/5 border rounded-xl text-white ${
-                          userGrid?.is_validated
-                            ? 'border-[#30363D] cursor-not-allowed'
-                            : 'border-[#30363D] hover:border-[#C1322B]/50 focus:border-[#C1322B] focus:outline-none'
-                        }`}
-                      />
-                      <div className="text-white/40 font-bold">-</div>
-                      <input
-                        type="number"
-                        min="0"
-                        max="99"
-                        value={predictions[cm.id]?.predicted_away_score || 0}
-                        onChange={(e) => handleScoreChange(cm.id, 'away', e.target.value)}
-                        disabled={userGrid?.is_validated}
-                        className={`w-16 h-12 text-center text-xl font-bold bg-white/5 border rounded-xl text-white ${
-                          userGrid?.is_validated
-                            ? 'border-[#30363D] cursor-not-allowed'
-                            : 'border-[#30363D] hover:border-[#C1322B]/50 focus:border-[#C1322B] focus:outline-none'
-                        }`}
-                      />
-                    </div>
-
-                    <div className="mt-3 text-xs text-center text-white/40">
-                      {new Date(cm.match.start_time).toLocaleDateString('fr-FR', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </div>
-                  </div>
-                ))}
-
-                {!userGrid?.is_validated && matches.length > 0 && (
-                  <button
-                    onClick={handleValidateGrid}
-                    className="w-full py-4 bg-gradient-to-r from-[#C1322B] to-[#E63946] text-white font-bold rounded-xl hover:shadow-lg hover:shadow-[#C1322B]/20 transition-all active:scale-95 flex items-center justify-center gap-2"
-                  >
-                    <Unlock size={20} />
-                    <span>Valider ma Grille</span>
-                  </button>
-                )}
-              </>
+              matches.map((cm) => (
+                <ChallengeMatchCard
+                  key={cm.id}
+                  match={cm}
+                  prediction={predictions[cm.id] || null}
+                  onValidate={handleValidateMatch}
+                />
+              ))
             )}
           </div>
         )}
@@ -432,28 +338,38 @@ export default function ChallengeDetailPage() {
             <div className="glassmorphism border border-[#30363D] rounded-2xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <Calendar size={24} className="text-blue-400" />
-                <h2 className="text-xl font-bold text-white">Dates</h2>
+                <h2 className="text-xl font-bold text-white">Dates & Temps Restant</h2>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
                   <div className="text-xs text-white/50 mb-1">Début</div>
                   <div className="text-white font-semibold">
                     {new Date(challenge.start_date).toLocaleDateString('fr-FR', {
+                      weekday: 'long',
                       day: '2-digit',
                       month: 'long',
                       year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
                     })}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-white/50 mb-1">Fin</div>
-                  <div className="text-white font-semibold">
+                  <div className="text-white font-semibold mb-3">
                     {new Date(challenge.end_date).toLocaleDateString('fr-FR', {
+                      weekday: 'long',
                       day: '2-digit',
                       month: 'long',
                       year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
                     })}
                   </div>
+                </div>
+                <div>
+                  <div className="text-xs text-white/50 mb-2">Temps restant</div>
+                  <ChallengeCountdown endDate={challenge.end_date} />
                 </div>
               </div>
             </div>

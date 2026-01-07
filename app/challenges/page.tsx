@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Trophy, Users, Clock, ArrowRight } from 'lucide-react';
+import { Trophy, Users, ArrowRight, Clock } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { ChallengeCountdown } from '@/components/challenge-countdown';
 
 interface Challenge {
   id: string;
@@ -22,7 +23,6 @@ export default function ChallengesPage() {
   const { user, profile } = useAuth();
   const [activeChallenge, setActiveChallenge] = useState<Challenge | null>(null);
   const [loading, setLoading] = useState(true);
-  const [timeRemaining, setTimeRemaining] = useState('');
 
   useEffect(() => {
     if (!user) {
@@ -33,68 +33,13 @@ export default function ChallengesPage() {
     fetchActiveChallenge();
   }, [user]);
 
-  useEffect(() => {
-    if (!activeChallenge) return;
-
-    const updateTimeRemaining = () => {
-      const now = new Date();
-      const end = new Date(activeChallenge.end_date);
-      const diff = end.getTime() - now.getTime();
-
-      if (diff <= 0) {
-        setTimeRemaining('Terminé');
-        return;
-      }
-
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-
-      if (days > 0) {
-        setTimeRemaining(`Se termine dans ${days}j ${hours}h`);
-      } else {
-        setTimeRemaining(`Se termine dans ${hours}h`);
-      }
-    };
-
-    updateTimeRemaining();
-    const interval = setInterval(updateTimeRemaining, 60000);
-
-    return () => clearInterval(interval);
-  }, [activeChallenge]);
-
   const fetchActiveChallenge = async () => {
     try {
-      const { supabase } = await import('@/lib/supabase-client');
-
-      const { data: activeChallenge, error } = await supabase
-        .from('challenges')
-        .select('*')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching active challenge:', error);
-        return;
+      const response = await fetch('/api/challenges/weekly');
+      if (response.ok) {
+        const data = await response.json();
+        setActiveChallenge(data.challenge);
       }
-
-      if (!activeChallenge) {
-        setActiveChallenge(null);
-        return;
-      }
-
-      const { data: gridsCount } = await supabase
-        .from('challenge_grids')
-        .select('id', { count: 'exact' })
-        .eq('challenge_id', activeChallenge.id);
-
-      const participants_count = gridsCount?.length || 0;
-
-      setActiveChallenge({
-        ...activeChallenge,
-        participants_count,
-      });
     } catch (error) {
       console.error('Error fetching active challenge:', error);
     } finally {
@@ -175,11 +120,10 @@ export default function ChallengesPage() {
 
               <div className="text-center p-3 rounded-xl bg-white/5">
                 <div className="flex items-center justify-center gap-1.5 mb-1">
-                  <Clock size={16} className="text-orange-400" />
-                  <span className="text-xs text-white/50 font-medium">Fin</span>
+                  <span className="text-xs text-white/50 font-medium">Temps restant</span>
                 </div>
-                <div className="text-xs font-bold text-white">
-                  {timeRemaining}
+                <div className="flex items-center justify-center">
+                  <ChallengeCountdown endDate={activeChallenge.end_date} compact />
                 </div>
               </div>
             </div>
