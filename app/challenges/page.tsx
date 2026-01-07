@@ -110,46 +110,6 @@ export default function ChallengesPage() {
     );
   }
 
-  if (!profile?.is_premium) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-[#0D1117] via-[#161B22] to-[#0D1117] px-4 py-8">
-        <div className="max-w-2xl mx-auto mt-20">
-          <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
-              <Lock size={36} className="text-white" />
-            </div>
-            <h1 className="text-2xl font-bold text-white mb-3">
-              Mode Challenges Premium
-            </h1>
-            <p className="text-white/60 mb-6">
-              Les Challenges sont réservés aux membres Premium. Participez à des compétitions exclusives avec des cagnottes en euros.
-            </p>
-            <div className="space-y-3 mb-8">
-              <div className="flex items-center gap-3 text-left">
-                <Trophy className="text-amber-500 flex-shrink-0" size={20} />
-                <span className="text-white/80 text-sm">Cagnottes en argent réel</span>
-              </div>
-              <div className="flex items-center gap-3 text-left">
-                <Users className="text-amber-500 flex-shrink-0" size={20} />
-                <span className="text-white/80 text-sm">Compétition entre Premium</span>
-              </div>
-              <div className="flex items-center gap-3 text-left">
-                <Clock className="text-amber-500 flex-shrink-0" size={20} />
-                <span className="text-white/80 text-sm">Challenges hebdomadaires</span>
-              </div>
-            </div>
-            <button
-              onClick={() => router.push('/profil')}
-              className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-amber-500/20 transition-all active:scale-95"
-            >
-              Devenir Premium
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#0D1117] via-[#161B22] to-[#0D1117] px-4 py-8 pb-32">
       <div className="max-w-2xl mx-auto">

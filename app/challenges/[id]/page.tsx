@@ -76,13 +76,13 @@ export default function ChallengeDetailPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user || !profile?.is_premium) {
-      router.push('/challenges');
+    if (!user) {
+      router.push('/auth');
       return;
     }
 
     fetchChallengeData();
-  }, [user, profile, challengeId]);
+  }, [user, challengeId]);
 
   const fetchChallengeData = async () => {
     try {
