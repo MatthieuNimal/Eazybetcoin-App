@@ -41,8 +41,9 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       .from('challenges')
       .select('*, challenge_matches(count)')
       .eq('sport', 'football')
-      .gte('start_date', weekDates.start)
-      .lte('start_date', weekDates.end);
+      .lte('start_date', weekDates.end)
+      .gte('end_date', weekDates.start)
+      .eq('status', 'active');
 
     if (checkError) {
       debugInfo.last_error_message = `Database error: ${checkError.message}`;
