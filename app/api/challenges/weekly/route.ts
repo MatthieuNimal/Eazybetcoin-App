@@ -141,7 +141,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
                 odds_draw: drawOutcome.price,
                 commence_time: match.commence_time,
                 league: leagueName,
-                external_id: match.id,
+                external_api_id: match.id,
               });
             }
           }
@@ -165,7 +165,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
           odds_draw: 3.2,
           commence_time: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
           league: 'Ligue 1',
-          external_id: `dummy-${Date.now()}-1`,
+          external_api_id: `dummy-${Date.now()}-1`,
         },
         {
           home_team: 'Manchester City',
@@ -175,7 +175,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
           odds_draw: 3.3,
           commence_time: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString(),
           league: 'Premier League',
-          external_id: `dummy-${Date.now()}-2`,
+          external_api_id: `dummy-${Date.now()}-2`,
         },
         {
           home_team: 'Real Madrid',
@@ -185,7 +185,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
           odds_draw: 3.1,
           commence_time: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString(),
           league: 'La Liga',
-          external_id: `dummy-${Date.now()}-3`,
+          external_api_id: `dummy-${Date.now()}-3`,
         },
         {
           home_team: 'Bayern Munich',
@@ -195,7 +195,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
           odds_draw: 3.5,
           commence_time: new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000).toISOString(),
           league: 'Bundesliga',
-          external_id: `dummy-${Date.now()}-4`,
+          external_api_id: `dummy-${Date.now()}-4`,
         },
         {
           home_team: 'Inter Milan',
@@ -205,7 +205,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
           odds_draw: 3.0,
           commence_time: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString(),
           league: 'Serie A',
-          external_id: `dummy-${Date.now()}-5`,
+          external_api_id: `dummy-${Date.now()}-5`,
         },
       ];
       allMatches.push(...dummyMatches);
@@ -216,7 +216,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
       const { data: existingMatch } = await supabase
         .from('matches')
         .select('id')
-        .eq('external_id', matchData.external_id)
+        .eq('external_api_id', matchData.external_api_id)
         .maybeSingle();
 
       let matchId = existingMatch?.id;
@@ -235,7 +235,7 @@ async function fetchAndAddMatches(supabase: any, challengeId: string, startDate:
             status: 'upcoming',
             match_mode: 'real',
             sport_type: 'soccer',
-            external_id: matchData.external_id,
+            external_api_id: matchData.external_api_id,
           })
           .select('id')
           .single();
