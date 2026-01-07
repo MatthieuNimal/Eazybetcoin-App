@@ -55,7 +55,8 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       .eq('sport', 'football')
       .lte('start_date', weekDates.end)
       .gte('end_date', weekDates.start)
-      .eq('status', 'active');
+      .eq('status', 'active')
+      .order('created_at', { ascending: false });
 
     if (checkError) {
       debugInfo.last_error_message = `Database error: ${checkError.message}`;
@@ -122,6 +123,22 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     debugInfo.matches_found_count = availableMatches.length;
 
     const challengeName = `Challenge Foot - Du ${weekDates.weekLabel}`;
+
+    // Double check: no challenge should exist at this point
+    const { data: doubleCheck } = await supabase
+      .from('challenges')
+      .select('id')
+      .eq('sport', 'football')
+      .lte('start_date', weekDates.end)
+      .gte('end_date', weekDates.start)
+      .eq('status', 'active')
+      .limit(1);
+
+    if (doubleCheck && doubleCheck.length > 0) {
+      debugInfo.last_error_message = 'Race condition: Challenge was created by another process';
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
 
     // First, ensure all matches exist in the database and collect their IDs
     const matchIds = await ensureMatchesExist(supabase, availableMatches);
