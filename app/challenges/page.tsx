@@ -30,6 +30,9 @@ interface DebugInfo {
   challenge_created: boolean;
   last_error_message: string | null;
   response_time_ms: number;
+  backfill_called?: boolean;
+  backfill_matches_found?: number;
+  backfill_matches_inserted?: number;
 }
 
 export default function ChallengesPage() {
@@ -39,6 +42,7 @@ export default function ChallengesPage() {
   const [loading, setLoading] = useState(true);
   const [debugInfo, setDebugInfo] = useState<DebugInfo | null>(null);
   const [apiStatus, setApiStatus] = useState<'OK' | 'ERROR' | 'NO_MATCHES' | null>(null);
+  const [backfilling, setBackfilling] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -67,6 +71,37 @@ export default function ChallengesPage() {
       setApiStatus('ERROR');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleBackfill = async () => {
+    setBackfilling(true);
+    try {
+      const response = await fetch('/api/challenges/backfill-current-week', {
+        method: 'POST',
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setDebugInfo(prev => ({
+          ...prev!,
+          backfill_called: true,
+          backfill_matches_found: data.debug.matches_fetched,
+          backfill_matches_inserted: data.debug.matches_inserted,
+        }));
+
+        await fetchActiveChallenge();
+
+        alert(`Backfill réussi ! ${data.debug.matches_fetched} matchs trouvés, ${data.debug.matches_inserted} insérés.`);
+      } else {
+        alert(`Erreur backfill: ${data.message}`);
+      }
+    } catch (error) {
+      console.error('Backfill error:', error);
+      alert('Erreur lors du backfill');
+    } finally {
+      setBackfilling(false);
     }
   };
 
@@ -216,6 +251,18 @@ export default function ChallengesPage() {
             <span className="font-semibold">Mode indépendant:</span> Les Challenges utilisent leur propre système de points et sont séparés du jeu principal EazyBet.
           </p>
         </div>
+
+        {process.env.NODE_ENV === 'development' && activeChallenge && (
+          <div className="mt-6">
+            <button
+              onClick={handleBackfill}
+              disabled={backfilling}
+              className="w-full py-3 px-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-amber-500/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {backfilling ? 'Remplissage en cours...' : '✅ Remplir la semaine (Backfill)'}
+            </button>
+          </div>
+        )}
 
         <ChallengeDebugPanel debugInfo={debugInfo} />
       </div>

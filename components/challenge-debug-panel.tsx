@@ -12,6 +12,9 @@ interface DebugInfo {
   challenge_created: boolean;
   last_error_message: string | null;
   response_time_ms: number;
+  backfill_called?: boolean;
+  backfill_matches_found?: number;
+  backfill_matches_inserted?: number;
 }
 
 interface ChallengeDebugPanelProps {
@@ -84,6 +87,22 @@ export function ChallengeDebugPanel({ debugInfo }: ChallengeDebugPanelProps) {
           <span className="text-white/50 w-32">Response Time:</span>
           <span className="text-white/80">{debugInfo.response_time_ms}ms</span>
         </div>
+
+        {debugInfo.backfill_called && (
+          <div className="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+            <div className="text-amber-500 font-semibold text-sm mb-2">📦 Backfill Exécuté</div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-white/50 w-32">Matchs trouvés:</span>
+                <span className="text-white/80 font-semibold">{debugInfo.backfill_matches_found || 0}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-white/50 w-32">Matchs insérés:</span>
+                <span className="text-white/80 font-semibold">{debugInfo.backfill_matches_inserted || 0}</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {debugInfo.last_error_message && (
           <div className="flex items-start gap-2 mt-3 p-2 rounded bg-red-500/10 border border-red-500/30">
