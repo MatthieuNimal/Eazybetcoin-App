@@ -48,6 +48,19 @@ export async function GET(request: NextRequest) {
     }
 
     console.log('[Weekly Challenge] Creating new challenge...');
+
+    const availableMatches = await fetchMatches(weekDates.start, weekDates.end);
+
+    if (availableMatches.length === 0) {
+      console.log('[Weekly Challenge] No matches available from API, cannot create challenge');
+      return NextResponse.json({
+        challenge: null,
+        message: 'Aucun match disponible pour créer un challenge cette semaine'
+      });
+    }
+
+    console.log('[Weekly Challenge] Found', availableMatches.length, 'matches from API');
+
     const challengeName = `Challenge Foot - Semaine du ${weekDates.weekLabel}`;
 
     const { data: newChallenge, error: createError } = await supabase
@@ -73,7 +86,7 @@ export async function GET(request: NextRequest) {
 
     console.log('[Weekly Challenge] Challenge created:', newChallenge.id);
 
-    await fetchAndAddMatches(supabase, newChallenge.id, weekDates.start, weekDates.end);
+    await addMatchesToChallenge(supabase, newChallenge.id, availableMatches);
 
     const { data: matchesCount } = await supabase
       .from('challenge_matches')
@@ -95,167 +108,135 @@ export async function GET(request: NextRequest) {
   }
 }
 
-async function fetchAndAddMatches(supabase: any, challengeId: string, startDate: string, endDate: string) {
-  try {
-    console.log('[Fetch Matches] Starting for challenge:', challengeId);
-    const apiKey = process.env.ODDS_API_KEY;
+async function fetchMatches(startDate: string, endDate: string) {
+  const apiKey = process.env.ODDS_API_KEY;
+  const allMatches: any[] = [];
 
-    const allMatches: any[] = [];
+  if (!apiKey) {
+    console.error('[Fetch Matches] No API key found');
+    return allMatches;
+  }
 
-    if (apiKey) {
-      console.log('[Fetch Matches] Fetching from Odds API...');
-      for (const league of CHALLENGE_LEAGUES) {
-        try {
-          const url = `https://api.the-odds-api.com/v4/sports/${league}/odds/?regions=eu&markets=h2h&apiKey=${apiKey}`;
-          const response = await fetch(url);
+  console.log('[Fetch Matches] Fetching from Odds API...');
+  console.log('[Fetch Matches] Date range:', startDate, 'to', endDate);
 
-          if (!response.ok) continue;
+  for (const league of CHALLENGE_LEAGUES) {
+    try {
+      const url = `https://api.the-odds-api.com/v4/sports/${league}/odds/?regions=eu&markets=h2h&apiKey=${apiKey}`;
+      console.log(`[Fetch Matches] Fetching ${league}...`);
 
-          const data = await response.json();
-          if (Array.isArray(data)) {
-            const leagueName = LEAGUE_NAMES[league] || league;
+      const response = await fetch(url);
 
-            const filteredMatches = data.filter((match: any) => {
-              const matchDate = new Date(match.commence_time);
-              return matchDate >= new Date(startDate) && matchDate <= new Date(endDate);
-            });
+      if (!response.ok) {
+        console.error(`[Fetch Matches] ${league} API error:`, response.status);
+        continue;
+      }
 
-            for (const match of filteredMatches) {
-              if (!match.bookmakers || match.bookmakers.length === 0) continue;
+      const data = await response.json();
+      console.log(`[Fetch Matches] ${league} returned ${data?.length || 0} total matches`);
 
-              const bookmaker = match.bookmakers[0];
-              const h2hMarket = bookmaker.markets?.find((m: any) => m.key === 'h2h');
-              if (!h2hMarket || !h2hMarket.outcomes) continue;
+      if (Array.isArray(data)) {
+        const leagueName = LEAGUE_NAMES[league] || league;
 
-              const homeOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.home_team);
-              const awayOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.away_team);
-              const drawOutcome = h2hMarket.outcomes.find((o: any) => o.name === 'Draw');
+        const filteredMatches = data.filter((match: any) => {
+          const matchDate = new Date(match.commence_time);
+          const start = new Date(startDate);
+          const end = new Date(endDate);
+          return matchDate >= start && matchDate <= end;
+        });
 
-              if (!homeOutcome || !awayOutcome || !drawOutcome) continue;
+        console.log(`[Fetch Matches] ${league} has ${filteredMatches.length} matches in date range`);
 
-              allMatches.push({
-                home_team: match.home_team,
-                away_team: match.away_team,
-                odds_home: homeOutcome.price,
-                odds_away: awayOutcome.price,
-                odds_draw: drawOutcome.price,
-                commence_time: match.commence_time,
-                league: leagueName,
-                external_api_id: match.id,
-              });
-            }
+        for (const match of filteredMatches) {
+          if (!match.bookmakers || match.bookmakers.length === 0) {
+            console.log(`[Fetch Matches] ${match.home_team} vs ${match.away_team} - no bookmakers`);
+            continue;
           }
-        } catch (leagueError) {
-          console.error(`[Fetch Matches] Error fetching ${league}:`, leagueError);
-          continue;
+
+          const bookmaker = match.bookmakers[0];
+          const h2hMarket = bookmaker.markets?.find((m: any) => m.key === 'h2h');
+          if (!h2hMarket || !h2hMarket.outcomes) {
+            console.log(`[Fetch Matches] ${match.home_team} vs ${match.away_team} - no h2h market`);
+            continue;
+          }
+
+          const homeOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.home_team);
+          const awayOutcome = h2hMarket.outcomes.find((o: any) => o.name === match.away_team);
+          const drawOutcome = h2hMarket.outcomes.find((o: any) => o.name === 'Draw');
+
+          if (!homeOutcome || !awayOutcome || !drawOutcome) {
+            console.log(`[Fetch Matches] ${match.home_team} vs ${match.away_team} - missing outcomes`);
+            continue;
+          }
+
+          console.log(`[Fetch Matches] ✓ ${match.home_team} vs ${match.away_team} - ${match.commence_time}`);
+
+          allMatches.push({
+            home_team: match.home_team,
+            away_team: match.away_team,
+            odds_home: homeOutcome.price,
+            odds_away: awayOutcome.price,
+            odds_draw: drawOutcome.price,
+            commence_time: match.commence_time,
+            league: leagueName,
+            external_api_id: match.id,
+          });
         }
       }
-      console.log('[Fetch Matches] Found from API:', allMatches.length);
+    } catch (leagueError) {
+      console.error(`[Fetch Matches] Error fetching ${league}:`, leagueError);
+      continue;
     }
-
-    if (allMatches.length === 0) {
-      console.log('[Fetch Matches] No API matches, adding dummy matches...');
-      const now = new Date();
-      const dummyMatches = [
-        {
-          home_team: 'PSG',
-          away_team: 'Marseille',
-          odds_home: 1.8,
-          odds_away: 3.5,
-          odds_draw: 3.2,
-          commence_time: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
-          league: 'Ligue 1',
-          external_api_id: `dummy-${Date.now()}-1`,
-        },
-        {
-          home_team: 'Manchester City',
-          away_team: 'Liverpool',
-          odds_home: 2.1,
-          odds_away: 3.0,
-          odds_draw: 3.3,
-          commence_time: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-          league: 'Premier League',
-          external_api_id: `dummy-${Date.now()}-2`,
-        },
-        {
-          home_team: 'Real Madrid',
-          away_team: 'Barcelona',
-          odds_home: 2.3,
-          odds_away: 2.8,
-          odds_draw: 3.1,
-          commence_time: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString(),
-          league: 'La Liga',
-          external_api_id: `dummy-${Date.now()}-3`,
-        },
-        {
-          home_team: 'Bayern Munich',
-          away_team: 'Borussia Dortmund',
-          odds_home: 1.7,
-          odds_away: 4.0,
-          odds_draw: 3.5,
-          commence_time: new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000).toISOString(),
-          league: 'Bundesliga',
-          external_api_id: `dummy-${Date.now()}-4`,
-        },
-        {
-          home_team: 'Inter Milan',
-          away_team: 'AC Milan',
-          odds_home: 2.2,
-          odds_away: 3.1,
-          odds_draw: 3.0,
-          commence_time: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-          league: 'Serie A',
-          external_api_id: `dummy-${Date.now()}-5`,
-        },
-      ];
-      allMatches.push(...dummyMatches);
-    }
-
-    let orderPosition = 0;
-    for (const matchData of allMatches) {
-      const { data: existingMatch } = await supabase
-        .from('matches')
-        .select('id')
-        .eq('external_api_id', matchData.external_api_id)
-        .maybeSingle();
-
-      let matchId = existingMatch?.id;
-
-      if (!matchId) {
-        const { data: newMatch } = await supabase
-          .from('matches')
-          .insert({
-            team_a: matchData.home_team,
-            team_b: matchData.away_team,
-            odds_a: matchData.odds_home,
-            odds_b: matchData.odds_away,
-            odds_draw: matchData.odds_draw,
-            match_date: matchData.commence_time,
-            competition: matchData.league,
-            status: 'upcoming',
-            match_mode: 'real',
-            sport_type: 'soccer',
-            external_api_id: matchData.external_api_id,
-          })
-          .select('id')
-          .single();
-
-        matchId = newMatch?.id;
-      }
-
-      if (matchId) {
-        await supabase
-          .from('challenge_matches')
-          .insert({
-            challenge_id: challengeId,
-            match_id: matchId,
-            order_position: orderPosition++,
-          });
-      }
-    }
-
-    console.log(`[Fetch Matches] Added ${orderPosition} matches to challenge ${challengeId}`);
-  } catch (error) {
-    console.error('[Fetch Matches] Error:', error);
   }
+
+  console.log('[Fetch Matches] Total matches found:', allMatches.length);
+  return allMatches;
+}
+
+async function addMatchesToChallenge(supabase: any, challengeId: string, matches: any[]) {
+  let orderPosition = 0;
+
+  for (const matchData of matches) {
+    const { data: existingMatch } = await supabase
+      .from('matches')
+      .select('id')
+      .eq('external_api_id', matchData.external_api_id)
+      .maybeSingle();
+
+    let matchId = existingMatch?.id;
+
+    if (!matchId) {
+      const { data: newMatch } = await supabase
+        .from('matches')
+        .insert({
+          team_a: matchData.home_team,
+          team_b: matchData.away_team,
+          odds_a: matchData.odds_home,
+          odds_b: matchData.odds_away,
+          odds_draw: matchData.odds_draw,
+          match_date: matchData.commence_time,
+          competition: matchData.league,
+          status: 'upcoming',
+          match_mode: 'real',
+          sport_type: 'soccer',
+          external_api_id: matchData.external_api_id,
+        })
+        .select('id')
+        .single();
+
+      matchId = newMatch?.id;
+    }
+
+    if (matchId) {
+      await supabase
+        .from('challenge_matches')
+        .insert({
+          challenge_id: challengeId,
+          match_id: matchId,
+          order_position: orderPosition++,
+        });
+    }
+  }
+
+  console.log(`[Add Matches] Added ${orderPosition} matches to challenge ${challengeId}`);
 }
