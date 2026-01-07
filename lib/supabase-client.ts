@@ -76,6 +76,7 @@ export interface Profile {
   role: 'user' | 'admin';
   has_seen_tutorial: boolean;
   referrer_id: string | null;
+  is_premium: boolean;
   created_at: string;
   updated_at: string;
 }
