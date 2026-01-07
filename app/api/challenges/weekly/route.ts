@@ -61,13 +61,13 @@ export async function GET(request: NextRequest) {
 
     console.log('[Weekly Challenge] Found', availableMatches.length, 'matches from API');
 
-    const challengeName = `Challenge Foot - Semaine du ${weekDates.weekLabel}`;
+    const challengeName = `Challenge Foot - Du ${weekDates.weekLabel}`;
 
     const { data: newChallenge, error: createError } = await supabase
       .from('challenges')
       .insert({
         name: challengeName,
-        description: `Challenge hebdo : pronostique les scores des matchs de la semaine. Mode indépendant du jeu principal.`,
+        description: `Pronostique les scores des matchs des 2 prochaines semaines. Mode indépendant du jeu principal.`,
         sport: 'football',
         start_date: weekDates.start,
         end_date: weekDates.end,
