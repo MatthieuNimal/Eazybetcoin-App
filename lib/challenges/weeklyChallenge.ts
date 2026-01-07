@@ -101,21 +101,33 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
 
     const challengeName = `Challenge Foot - Du ${weekDates.weekLabel}`;
 
-    const { data: newChallenge, error: createError } = await supabase
-      .from('challenges')
-      .insert({
-        name: challengeName,
-        description: `Pronostique les scores des matchs des 2 prochaines semaines. Mode indépendant du jeu principal.`,
-        sport: 'football',
-        start_date: weekDates.start,
-        end_date: weekDates.end,
-        entry_price: 0,
-        prize_pool: 100,
-        rules: `Score exact : (100 × cote) + 150 points\nRésultat correct : 100 × cote points\nMauvais pronostic : 0 point`,
-        status: 'active',
-      })
-      .select()
-      .single();
+    // First, ensure all matches exist in the database and collect their IDs
+    const matchIds = await ensureMatchesExist(supabase, availableMatches);
+
+    if (matchIds.length === 0) {
+      debugInfo.last_error_message = 'Failed to create or find matches in database';
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
+
+    // Use the SECURITY DEFINER RPC function to create challenge with matches
+    const { data: newChallenge, error: createError } = await supabase.rpc(
+      'create_challenge_with_matches',
+      {
+        p_name: challengeName,
+        p_description: 'Pronostique les scores des matchs des 2 prochaines semaines. Mode indépendant du jeu principal.',
+        p_sport: 'football',
+        p_start_date: weekDates.start,
+        p_end_date: weekDates.end,
+        p_entry_price: 0,
+        p_prize_pool: 100,
+        p_prize_distribution: { top1: 50, top5: 30, top10: 20 },
+        p_rules: 'Score exact : (100 × cote) + 150 points\nRésultat correct : 100 × cote points\nMauvais pronostic : 0 point',
+        p_status: 'active',
+        p_max_participants: null,
+        p_match_ids: matchIds,
+      }
+    );
 
     if (createError || !newChallenge) {
       debugInfo.last_error_message = `Error creating challenge: ${createError?.message || 'Unknown error'}`;
@@ -124,21 +136,13 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     }
 
     debugInfo.challenge_created = true;
-
-    await addMatchesToChallenge(supabase, newChallenge.id, availableMatches);
-
-    const { data: matchesCount } = await supabase
-      .from('challenge_matches')
-      .select('id', { count: 'exact' })
-      .eq('challenge_id', newChallenge.id);
-
     debugInfo.api_status = 'OK';
     debugInfo.response_time_ms = Date.now() - startTime;
 
     return {
       challenge: {
         ...newChallenge,
-        matches_count: matchesCount?.length || 0,
+        matches_count: newChallenge.matches?.length || 0,
         participants_count: 0,
       },
       debug: debugInfo,
@@ -221,8 +225,8 @@ async function fetchMatchesFromAPI(
   return allMatches;
 }
 
-async function addMatchesToChallenge(supabase: any, challengeId: string, matches: any[]) {
-  let orderPosition = 0;
+async function ensureMatchesExist(supabase: any, matches: any[]): Promise<string[]> {
+  const matchIds: string[] = [];
 
   for (const matchData of matches) {
     const { data: existingMatch } = await supabase
@@ -256,13 +260,9 @@ async function addMatchesToChallenge(supabase: any, challengeId: string, matches
     }
 
     if (matchId) {
-      await supabase
-        .from('challenge_matches')
-        .insert({
-          challenge_id: challengeId,
-          match_id: matchId,
-          order_position: orderPosition++,
-        });
+      matchIds.push(matchId);
     }
   }
+
+  return matchIds;
 }
