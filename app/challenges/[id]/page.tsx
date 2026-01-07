@@ -34,11 +34,11 @@ interface ChallengeMatch {
     odds_b: number;
     match_date: string;
     status: string;
-    score_a?: number;
-    score_b?: number;
+    score_home?: number;
+    score_away?: number;
     competition?: string;
-    team_a_image?: string;
-    team_b_image?: string;
+    team_a_badge?: string;
+    team_b_badge?: string;
   };
 }
 
@@ -118,11 +118,11 @@ export default function ChallengeDetailPage() {
             odds_b,
             match_date,
             status,
-            score_a,
-            score_b,
+            score_home,
+            score_away,
             competition,
-            team_a_image,
-            team_b_image
+            team_a_badge,
+            team_b_badge
           )
         `)
         .eq('challenge_id', challengeId)

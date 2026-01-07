@@ -15,8 +15,8 @@ interface ChallengeMatchCardProps {
       match_date: string;
       competition?: string;
       status?: string;
-      score_a?: number;
-      score_b?: number;
+      score_home?: number;
+      score_away?: number;
     };
   };
   prediction: {
@@ -78,8 +78,8 @@ function getMatchStatus(match: any, prediction: any) {
   const points = calculateMatchPoints(
     prediction.predicted_home_score,
     prediction.predicted_away_score,
-    match.match.score_a ?? 0,
-    match.match.score_b ?? 0,
+    match.match.score_home ?? 0,
+    match.match.score_away ?? 0,
     avgOdds
   );
 
@@ -118,7 +118,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
   });
 
   const isFinished = match.match.status === 'finished';
-  const showActualScore = isFinished && match.match.score_a != null && match.match.score_b != null;
+  const showActualScore = isFinished && match.match.score_home != null && match.match.score_away != null;
 
   return (
     <div
@@ -197,11 +197,11 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
             <div className="text-xs text-white/50 mb-2 text-center">Score final</div>
             <div className="flex items-center justify-center gap-4">
               <div className="w-16 h-12 flex items-center justify-center text-xl font-bold text-white bg-white/10 rounded-xl border border-white/20">
-                {match.match.score_a}
+                {match.match.score_home}
               </div>
               <div className="text-white/40 font-bold">-</div>
               <div className="w-16 h-12 flex items-center justify-center text-xl font-bold text-white bg-white/10 rounded-xl border border-white/20">
-                {match.match.score_b}
+                {match.match.score_away}
               </div>
             </div>
           </div>
