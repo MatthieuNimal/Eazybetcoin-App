@@ -550,6 +550,8 @@ export async function earnTokens(taps: number = 1) {
   console.log('[earnTokens] Called with taps:', taps);
 
   const { data: { session } } = await supabase.auth.getSession();
+  console.log('[earnTokens] Session token:', session?.access_token ? 'EXISTS' : 'MISSING');
+
   if (!session?.access_token) {
     throw new Error('Non authentifié');
   }
@@ -563,7 +565,9 @@ export async function earnTokens(taps: number = 1) {
     body: JSON.stringify({ taps }),
   });
 
+  console.log('[earnTokens] Response status:', response.status);
   const result = await response.json();
+  console.log('[earnTokens] Response body:', JSON.stringify(result));
 
   if (!response.ok) {
     console.error('[earnTokens] API error:', result);
@@ -571,9 +575,9 @@ export async function earnTokens(taps: number = 1) {
   }
 
   console.log('[earnTokens] ========== SUCCESS ==========');
-  console.log('[earnTokens] Returning:', result);
+  console.log('[earnTokens] Returning:', result.data);
 
-  return result.data || result;
+  return result.data;
 }
 
 export async function getLeaderboard(limit: number = 100, offset: number = 0) {

@@ -144,19 +144,28 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.log('[Tap-to-Earn] Current profile tokens:', profile?.tokens);
 
       const result = await earnTokens(tapCount);
-      console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
+      console.log('[Tap-to-Earn] ===== API RESULT =====');
+      console.log('[Tap-to-Earn] Result:', JSON.stringify(result));
+      console.log('[Tap-to-Earn] Result type:', typeof result);
+      console.log('[Tap-to-Earn] Result keys:', result ? Object.keys(result) : 'null');
 
-      if (result.tokens_earned_today !== undefined) {
+      if (result && result.tokens_earned_today !== undefined) {
+        console.log('[Tap-to-Earn] Updating stats:', {
+          earned: result.tokens_earned_today,
+          remaining: result.tokens_remaining_today,
+        });
         setTokensEarnedToday(result.tokens_earned_today);
         setTokensRemainingToday(result.tokens_remaining_today);
         if (result.tokens_remaining_today <= 0) {
           setIsLimitReached(true);
         }
+      } else {
+        console.error('[Tap-to-Earn] Invalid result structure:', result);
       }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
-      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
+      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result?.new_balance);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
@@ -187,13 +196,19 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
       console.log('[Tap-to-Earn] Collection complete');
     } catch (error: any) {
-      console.error('[Tap-to-Earn] Error earning tokens:', error);
-      console.error('[Tap-to-Earn] Error details:', error.message);
+      console.error('[Tap-to-Earn] ===== ERROR CAUGHT =====');
+      console.error('[Tap-to-Earn] Error object:', error);
+      console.error('[Tap-to-Earn] Error message:', error.message);
+      console.error('[Tap-to-Earn] Error stack:', error.stack);
 
       if (error.message && error.message.includes('Limite quotidienne atteinte')) {
+        console.log('[Tap-to-Earn] Daily limit reached, showing error message');
         setErrorMessage(error.message);
         setIsLimitReached(true);
         await fetchTapStats();
+      } else {
+        console.log('[Tap-to-Earn] Other error occurred');
+        setErrorMessage(error.message || 'Une erreur est survenue');
       }
 
       setIsCollecting(false);
