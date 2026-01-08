@@ -7,6 +7,7 @@ import { earnTokens } from '@/lib/api-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { AlertCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase-client';
 
 interface TapToEarnModalProps {
   open: boolean;
@@ -50,17 +51,44 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const fetchTapStats = async () => {
     try {
       setIsLoading(true);
-      const response = await fetch('/api/user/tap-earn');
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        console.warn('No session token found');
+        setTokensEarnedToday(0);
+        setTokensRemainingToday(21000);
+        setIsLimitReached(false);
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await fetch('/api/user/tap-earn', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+      });
+
       if (response.ok) {
-        const data = await response.json();
-        setTokensEarnedToday(data.tokens_earned_today);
-        setTokensRemainingToday(data.tokens_remaining_today);
-        setMaxTokensPerDay(data.max_tokens_per_day);
-        setIsLimitReached(data.is_limit_reached);
+        const result = await response.json();
+        const data = result.data || result;
+        setTokensEarnedToday(data.tokens_earned_today || 0);
+        setTokensRemainingToday(data.tokens_remaining_today || 21000);
+        setMaxTokensPerDay(data.max_tokens_per_day || 21000);
+        setIsLimitReached(data.is_limit_reached || false);
         setErrorMessage('');
+      } else {
+        console.error('Failed to fetch tap stats:', response.status);
+        setTokensEarnedToday(0);
+        setTokensRemainingToday(21000);
+        setIsLimitReached(false);
       }
     } catch (error) {
       console.error('Error fetching tap stats:', error);
+      setTokensEarnedToday(0);
+      setTokensRemainingToday(21000);
+      setIsLimitReached(false);
     } finally {
       setIsLoading(false);
     }
@@ -117,17 +145,18 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       const result = await earnTokens(tapCount);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
-      if (result.tokens_earned_today !== undefined) {
-        setTokensEarnedToday(result.tokens_earned_today);
-        setTokensRemainingToday(result.tokens_remaining_today);
-        if (result.tokens_remaining_today <= 0) {
+      const data = result.data || result;
+      if (data.tokens_earned_today !== undefined) {
+        setTokensEarnedToday(data.tokens_earned_today);
+        setTokensRemainingToday(data.tokens_remaining_today);
+        if (data.tokens_remaining_today <= 0) {
           setIsLimitReached(true);
         }
       }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
-      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
+      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', data.new_balance);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
@@ -165,8 +194,6 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
         setErrorMessage(error.message);
         setIsLimitReached(true);
         await fetchTapStats();
-      } else {
-        setErrorMessage(error.message || 'Une erreur est survenue');
       }
 
       setIsCollecting(false);
