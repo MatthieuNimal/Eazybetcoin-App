@@ -524,16 +524,10 @@ export function invalidateProfileCache() {
 }
 
 export async function resetUserAccount() {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) {
-    throw new Error('Non authentifié');
-  }
-
   const response = await fetch('/api/user/reset', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`,
     },
   });
 
@@ -549,35 +543,52 @@ export async function earnTokens(taps: number = 1) {
   console.log('[earnTokens] ========== START ==========');
   console.log('[earnTokens] Called with taps:', taps);
 
-  const { data: { session } } = await supabase.auth.getSession();
-  console.log('[earnTokens] Session token:', session?.access_token ? 'EXISTS' : 'MISSING');
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  console.log('[earnTokens] Auth check:', { hasUser: !!user, userId: user?.id, authError });
 
-  if (!session?.access_token) {
+  if (!user) {
+    console.error('[earnTokens] No user found!');
     throw new Error('Non authentifié');
   }
 
-  const response = await fetch('/api/user/tap-earn', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ taps }),
-  });
+  const tokensEarned = taps * 1;
 
-  console.log('[earnTokens] Response status:', response.status);
-  const result = await response.json();
-  console.log('[earnTokens] Response body:', JSON.stringify(result));
+  console.log('[earnTokens] Tokens to earn:', tokensEarned);
 
-  if (!response.ok) {
-    console.error('[earnTokens] API error:', result);
-    throw new Error(result.error || 'Erreur lors de la récupération des jetons');
+  console.log('[earnTokens] Calling increment_tokens RPC...');
+  const { data: newBalance, error: updateError } = await supabase
+    .rpc('increment_tokens', {
+      p_user_id: user.id,
+      p_amount: tokensEarned
+    });
+
+  console.log('[earnTokens] RPC result:', { newBalance, updateError });
+
+  if (updateError) {
+    console.error('[earnTokens] RPC error details:', JSON.stringify(updateError));
+    throw new Error('Erreur lors de la mise à jour des jetons: ' + updateError.message);
   }
 
-  console.log('[earnTokens] ========== SUCCESS ==========');
-  console.log('[earnTokens] Returning:', result.data);
+  console.log('[earnTokens] Inserting tap record...');
+  const { error: insertError } = await supabase
+    .from('tap_earnings')
+    .insert({
+      user_id: user.id,
+      tokens_earned: tokensEarned,
+    });
 
-  return result.data;
+  console.log('[earnTokens] Insert result:', { insertError });
+
+  const result = {
+    tokens_earned: tokensEarned,
+    new_balance: newBalance,
+    remaining_taps: null,
+  };
+
+  console.log('[earnTokens] ========== SUCCESS ==========');
+  console.log('[earnTokens] Returning:', result);
+
+  return result;
 }
 
 export async function getLeaderboard(limit: number = 100, offset: number = 0) {
