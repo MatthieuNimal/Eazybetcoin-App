@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { supabase } from '@/lib/supabase-client';
+import { createClient } from '@supabase/supabase-js';
 import { requireAuth, createErrorResponse, createSuccessResponse } from '@/lib/auth-utils';
 
 const TOKENS_PER_TAP = 1;
@@ -12,10 +12,31 @@ function getTodayStartParis(): Date {
   return parisTime;
 }
 
+function getAuthenticatedSupabase(accessToken: string) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { user, response } = await requireAuth(request);
     if (response) return response;
+
+    const authHeader = request.headers.get('authorization');
+    const accessToken = authHeader?.replace('Bearer ', '');
+    if (!accessToken) {
+      return createErrorResponse('Missing access token', 401);
+    }
+
+    const supabase = getAuthenticatedSupabase(accessToken);
 
     const body = await request.json();
     const { taps = 1 } = body;
@@ -52,24 +73,39 @@ export async function POST(request: NextRequest) {
     const actualTaps = tokensEarned / TOKENS_PER_TAP;
 
     // Get current profile
+    console.log('[TAP-EARN] Fetching profile for user:', user!.id);
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('tokens')
       .eq('id', user!.id)
       .maybeSingle();
 
+    console.log('[TAP-EARN] Profile fetch result:', { profile, profileError });
+
     if (profileError || !profile) {
+      console.error('[TAP-EARN] Profile error:', profileError);
       return createErrorResponse('Profile not found', 404);
     }
 
     // Update tokens and record earning
-    const { error: updateError } = await supabase
+    const newBalance = profile.tokens + tokensEarned;
+    console.log('[TAP-EARN] Updating tokens:', {
+      currentTokens: profile.tokens,
+      tokensEarned,
+      newBalance,
+      userId: user!.id
+    });
+
+    const { data: updateData, error: updateError } = await supabase
       .from('profiles')
-      .update({ tokens: profile.tokens + tokensEarned })
-      .eq('id', user!.id);
+      .update({ tokens: newBalance })
+      .eq('id', user!.id)
+      .select();
+
+    console.log('[TAP-EARN] Update result:', { updateData, updateError });
 
     if (updateError) {
-      console.error('Token update error:', updateError);
+      console.error('[TAP-EARN] Token update error FULL:', JSON.stringify(updateError, null, 2));
       return createErrorResponse('Failed to update tokens', 500);
     }
 
@@ -107,6 +143,13 @@ export async function GET(request: NextRequest) {
     const { user, response } = await requireAuth(request);
     if (response) return response;
 
+    const authHeader = request.headers.get('authorization');
+    const accessToken = authHeader?.replace('Bearer ', '');
+    if (!accessToken) {
+      return createErrorResponse('Missing access token', 401);
+    }
+
+    const supabase = getAuthenticatedSupabase(accessToken);
     const todayStartParis = getTodayStartParis();
 
     const { data: todayTaps, error } = await supabase
