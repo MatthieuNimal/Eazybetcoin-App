@@ -433,97 +433,172 @@ export default function ChallengeDetailPage() {
         {activeTab === 'leaderboard' && (
           <>
             {!hasEntered ? (
-              <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-8 text-center">
-                <Lock size={48} className="mx-auto mb-4 text-amber-500" />
-                <h3 className="text-xl font-bold text-white mb-2">Challenge verrouillé</h3>
-                <p className="text-white/70 text-sm mb-6">
-                  Entrez dans le challenge pour apparaître dans le classement.
-                </p>
-                <button
-                  onClick={() => setActiveTab('info')}
-                  className="px-6 py-3 bg-gradient-to-r from-[#C1322B] to-[#E63946] text-white font-bold rounded-xl hover:shadow-lg hover:shadow-[#C1322B]/30 transition-all active:scale-95"
-                >
-                  Voir les infos et entrer
-                </button>
+              <div className="relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-red-500/5 rounded-3xl blur-xl" />
+                <div className="relative glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-3xl p-8 text-center">
+                  <Lock size={48} className="mx-auto mb-4 text-amber-400" />
+                  <h3 className="text-xl font-bold text-white mb-2">Classement Verrouillé</h3>
+                  <p className="text-white/70 text-sm mb-6 leading-relaxed">
+                    Entre dans le challenge pour apparaître au classement et commencer à gagner des points
+                  </p>
+                  <button
+                    onClick={() => setActiveTab('info')}
+                    className="px-8 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 group relative overflow-hidden"
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                    <span className="relative">Voir les infos et entrer</span>
+                  </button>
+                </div>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="text-white/60 text-sm">
-                    {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
+                  <div className="flex items-center gap-2">
+                    <Trophy size={20} className="text-amber-400" />
+                    <span className="text-white font-bold text-lg">
+                      {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
+                    </span>
                   </div>
                   <button
                     onClick={fetchLeaderboard}
                     disabled={isRefreshingLeaderboard}
-                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all active:scale-95 disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500/20 to-blue-500/20 hover:from-purple-500/30 hover:to-blue-500/30 border border-purple-500/30 rounded-xl transition-all active:scale-95 disabled:opacity-50"
                   >
                     <RefreshCw
                       size={16}
-                      className={`text-white ${isRefreshingLeaderboard ? 'animate-spin' : ''}`}
+                      className={`text-purple-400 ${isRefreshingLeaderboard ? 'animate-spin' : ''}`}
                     />
-                    <span className="text-white text-sm font-medium">Actualiser</span>
+                    <span className="text-purple-400 text-sm font-medium">Actualiser</span>
                   </button>
                 </div>
 
-                <div className="space-y-3">
-                  {leaderboard.length === 0 ? (
-                    <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
-                      <Users size={40} className="mx-auto mb-3 text-white/40" />
-                      <div className="text-white/60 text-sm">
-                        Aucun participant dans ce challenge
-                      </div>
+                {leaderboard.length === 0 ? (
+                  <div className="glassmorphism border border-white/10 rounded-2xl p-8 text-center">
+                    <Users size={40} className="mx-auto mb-3 text-white/40" />
+                    <div className="text-white/60 text-sm">
+                      Aucun participant dans ce challenge
                     </div>
-                  ) : (
-                    leaderboard.map((entry) => {
-                      const isCurrentUser = entry.user_id === user?.id;
-                      return (
-                        <div
-                          key={entry.user_id}
-                          className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 ${
-                            isCurrentUser
-                              ? 'border-[#C1322B]/50 bg-[#C1322B]/5 ring-2 ring-[#C1322B]/20'
-                              : entry.rank <= 3
-                              ? 'border-amber-500/30 bg-amber-500/5'
-                              : 'border-[#30363D]'
-                          }`}
-                        >
-                          <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                              entry.rank === 1
-                                ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white'
-                                : entry.rank === 2
-                                ? 'bg-gradient-to-br from-gray-300 to-gray-500 text-white'
-                                : entry.rank === 3
-                                ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white'
-                                : 'bg-white/5 text-white/60'
-                            }`}
-                          >
-                            {entry.rank}
-                          </div>
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <div className="font-bold text-white">{entry.username}</div>
-                              {isCurrentUser && (
-                                <span className="px-2 py-0.5 bg-[#C1322B]/20 border border-[#C1322B]/30 rounded text-[#C1322B] text-xs font-semibold">
-                                  Vous
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-white/50">
-                              {entry.predictions_count} pronostic{entry.predictions_count > 1 ? 's' : ''} validé{entry.predictions_count > 1 ? 's' : ''}
+                  </div>
+                ) : (
+                  <>
+                    {leaderboard.slice(0, 3).length > 0 && (
+                      <div className="relative overflow-hidden mb-8">
+                        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-transparent rounded-3xl blur-xl" />
+                        <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-6">
+                          <div className="text-center mb-6">
+                            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-full border border-amber-500/30">
+                              <Trophy size={20} className="text-amber-400" />
+                              <span className="text-amber-400 font-bold text-sm">TOP 3</span>
                             </div>
                           </div>
-                          <div className="text-right">
-                            <div className={`text-xl font-bold ${entry.total_points > 0 ? 'text-[#C1322B]' : 'text-white/40'}`}>
-                              {entry.total_points}
-                            </div>
-                            <div className="text-xs text-white/50">point{entry.total_points > 1 ? 's' : ''}</div>
+
+                          <div className="flex items-end justify-center gap-4 mb-4">
+                            {leaderboard[1] && (
+                              <div className="flex-1 max-w-[120px]">
+                                <div className="relative">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-gray-300/10 to-gray-500/10 rounded-2xl blur-lg" />
+                                  <div className="relative glassmorphism border border-gray-400/30 rounded-2xl p-4 text-center bg-gradient-to-br from-gray-300/10 to-gray-500/10">
+                                    <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-gradient-to-br from-gray-300 to-gray-500 flex items-center justify-center shadow-lg shadow-gray-500/30">
+                                      <span className="text-white font-black text-2xl">2</span>
+                                    </div>
+                                    <div className="font-bold text-white text-sm mb-1 truncate">{leaderboard[1].username}</div>
+                                    <div className="text-gray-300 font-black text-xl">{leaderboard[1].total_points}</div>
+                                    <div className="text-gray-400 text-xs">pts</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {leaderboard[0] && (
+                              <div className="flex-1 max-w-[140px]">
+                                <div className="relative -mt-6">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-amber-400/20 to-yellow-500/20 rounded-2xl blur-lg" />
+                                  <div className="relative glassmorphism border-2 border-amber-400/50 rounded-2xl p-5 text-center bg-gradient-to-br from-amber-500/10 to-yellow-500/10">
+                                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                                      <Trophy size={24} className="text-amber-400" />
+                                    </div>
+                                    <div className="w-20 h-20 mx-auto mb-3 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-2xl shadow-amber-500/50">
+                                      <span className="text-white font-black text-3xl">1</span>
+                                    </div>
+                                    <div className="font-black text-white text-base mb-1 truncate">{leaderboard[0].username}</div>
+                                    <div className="text-amber-400 font-black text-2xl">{leaderboard[0].total_points}</div>
+                                    <div className="text-amber-400 text-xs font-bold">points</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {leaderboard[2] && (
+                              <div className="flex-1 max-w-[120px]">
+                                <div className="relative">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-orange-400/10 to-orange-600/10 rounded-2xl blur-lg" />
+                                  <div className="relative glassmorphism border border-orange-400/30 rounded-2xl p-4 text-center bg-gradient-to-br from-orange-400/10 to-orange-600/10">
+                                    <div className="w-16 h-16 mx-auto mb-3 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/30">
+                                      <span className="text-white font-black text-2xl">3</span>
+                                    </div>
+                                    <div className="font-bold text-white text-sm mb-1 truncate">{leaderboard[2].username}</div>
+                                    <div className="text-orange-400 font-black text-xl">{leaderboard[2].total_points}</div>
+                                    <div className="text-orange-400 text-xs">pts</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
+                      </div>
+                    )}
+
+                    {leaderboard.length > 3 && (
+                      <div className="space-y-3">
+                        <div className="text-white/60 text-sm font-semibold px-2">Autres participants</div>
+                        {leaderboard.slice(3).map((entry) => {
+                          const isCurrentUser = entry.user_id === user?.id;
+                          return (
+                            <div
+                              key={entry.user_id}
+                              className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 transition-all ${
+                                isCurrentUser
+                                  ? 'border-purple-500/50 bg-gradient-to-r from-purple-500/10 to-purple-500/5 ring-2 ring-purple-500/20'
+                                  : 'border-white/10 hover:border-white/20'
+                              }`}
+                            >
+                              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center border border-white/10">
+                                <span className="text-white/60 font-bold text-lg">{entry.rank}</span>
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <div className="font-bold text-white">{entry.username}</div>
+                                  {isCurrentUser && (
+                                    <span className="px-2 py-0.5 bg-purple-500/20 border border-purple-500/30 rounded text-purple-400 text-xs font-semibold">
+                                      Toi
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-xs text-white/50">
+                                  {entry.predictions_count} prono{entry.predictions_count > 1 ? 's' : ''} validé{entry.predictions_count > 1 ? 's' : ''}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <div className={`text-2xl font-black ${entry.total_points > 0 ? 'text-purple-400' : 'text-white/30'}`}>
+                                  {entry.total_points}
+                                </div>
+                                <div className="text-xs text-white/50">pts</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {leaderboard.length <= 3 && leaderboard.find(e => e.user_id === user?.id) && (
+                      <div className="p-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/30 rounded-xl text-center">
+                        <p className="text-purple-400 text-sm font-medium">
+                          Continue à valider tes pronostics pour grimper au classement !
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
           </>
