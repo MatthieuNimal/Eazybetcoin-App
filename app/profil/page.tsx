@@ -46,7 +46,20 @@ export default function ProfilPage() {
     }
 
     try {
-      const response = await fetch(`/api/leaderboard?userId=${profile.id}`);
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      if (!token) {
+        console.error('No auth token');
+        setRankLoading(false);
+        return;
+      }
+
+      const response = await fetch(`/api/leaderboard?userId=${profile.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
       const data = await response.json();
 
       if (data.success && data.data.user_rank) {

@@ -78,6 +78,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
         setMaxTokensPerDay(data.max_tokens_per_day || 21000);
         setIsLimitReached(data.is_limit_reached || false);
         setErrorMessage('');
+        console.log('[fetchTapStats] Stats loaded:', data);
       } else {
         console.error('Failed to fetch tap stats:', response.status);
         setTokensEarnedToday(0);
@@ -145,18 +146,17 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       const result = await earnTokens(tapCount);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
-      const data = result.data || result;
-      if (data.tokens_earned_today !== undefined) {
-        setTokensEarnedToday(data.tokens_earned_today);
-        setTokensRemainingToday(data.tokens_remaining_today);
-        if (data.tokens_remaining_today <= 0) {
+      if (result.tokens_earned_today !== undefined) {
+        setTokensEarnedToday(result.tokens_earned_today);
+        setTokensRemainingToday(result.tokens_remaining_today);
+        if (result.tokens_remaining_today <= 0) {
           setIsLimitReached(true);
         }
       }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
-      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', data.new_balance);
+      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];

@@ -524,10 +524,16 @@ export function invalidateProfileCache() {
 }
 
 export async function resetUserAccount() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('Non authentifié');
+  }
+
   const response = await fetch('/api/user/reset', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
     },
   });
 
