@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Trophy, Info, Users, Calendar, Lock } from 'lucide-react';
+import { ArrowLeft, Trophy, Info, Users, Calendar, Lock, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { ChallengeCountdown } from '@/components/challenge-countdown';
 import { ChallengeMatchCard } from '@/components/challenge-match-card';
@@ -85,6 +85,29 @@ export default function ChallengeDetailPage() {
   const [loading, setLoading] = useState(true);
   const [hasEntered, setHasEntered] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
+  const [isRefreshingLeaderboard, setIsRefreshingLeaderboard] = useState(false);
+
+  const fetchLeaderboard = useCallback(async () => {
+    if (!challengeId) return;
+
+    setIsRefreshingLeaderboard(true);
+    try {
+      const { supabase } = await import('@/lib/supabase-client');
+
+      const { data: leaderboardData } = await supabase
+        .rpc('get_challenge_leaderboard', {
+          p_challenge_id: challengeId,
+        });
+
+      if (leaderboardData) {
+        setLeaderboard(leaderboardData);
+      }
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+    } finally {
+      setIsRefreshingLeaderboard(false);
+    }
+  }, [challengeId]);
 
   useEffect(() => {
     if (!user) {
@@ -94,6 +117,16 @@ export default function ChallengeDetailPage() {
 
     fetchChallengeData();
   }, [user, challengeId]);
+
+  useEffect(() => {
+    if (!hasEntered || activeTab !== 'leaderboard') return;
+
+    const interval = setInterval(() => {
+      fetchLeaderboard();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [hasEntered, activeTab, fetchLeaderboard]);
 
   const fetchChallengeData = async () => {
     try {
@@ -269,6 +302,8 @@ export default function ChallengeDetailPage() {
           validated_at: new Date().toISOString(),
         },
       }));
+
+      await fetchLeaderboard();
     } catch (error) {
       console.error('Error validating match:', error);
       alert('Erreur lors de la validation du pronostic');
@@ -412,52 +447,83 @@ export default function ChallengeDetailPage() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {leaderboard.length === 0 ? (
-                  <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
-                    <Users size={40} className="mx-auto mb-3 text-white/40" />
-                    <div className="text-white/60 text-sm">
-                      Aucun participant n'a encore validé sa grille
-                    </div>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-white/60 text-sm">
+                    {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
                   </div>
-                ) : (
-                  leaderboard.map((entry) => (
-                    <div
-                      key={entry.user_id}
-                      className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 ${
-                        entry.rank <= 3
-                          ? 'border-amber-500/30 bg-amber-500/5'
-                          : 'border-[#30363D]'
-                      }`}
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                          entry.rank === 1
-                            ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white'
-                            : entry.rank === 2
-                            ? 'bg-gradient-to-br from-gray-300 to-gray-500 text-white'
-                            : entry.rank === 3
-                            ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white'
-                            : 'bg-white/5 text-white/60'
-                        }`}
-                      >
-                        {entry.rank}
-                      </div>
-                      <div className="flex-1">
-                        <div className="font-bold text-white">{entry.username}</div>
-                        <div className="text-xs text-white/50">
-                          {entry.predictions_count} pronostic{entry.predictions_count > 1 ? 's' : ''}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xl font-bold text-[#C1322B]">
-                          {entry.total_points}
-                        </div>
-                        <div className="text-xs text-white/50">points</div>
+                  <button
+                    onClick={fetchLeaderboard}
+                    disabled={isRefreshingLeaderboard}
+                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all active:scale-95 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      size={16}
+                      className={`text-white ${isRefreshingLeaderboard ? 'animate-spin' : ''}`}
+                    />
+                    <span className="text-white text-sm font-medium">Actualiser</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {leaderboard.length === 0 ? (
+                    <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
+                      <Users size={40} className="mx-auto mb-3 text-white/40" />
+                      <div className="text-white/60 text-sm">
+                        Aucun participant dans ce challenge
                       </div>
                     </div>
-                  ))
-                )}
+                  ) : (
+                    leaderboard.map((entry) => {
+                      const isCurrentUser = entry.user_id === user?.id;
+                      return (
+                        <div
+                          key={entry.user_id}
+                          className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 ${
+                            isCurrentUser
+                              ? 'border-[#C1322B]/50 bg-[#C1322B]/5 ring-2 ring-[#C1322B]/20'
+                              : entry.rank <= 3
+                              ? 'border-amber-500/30 bg-amber-500/5'
+                              : 'border-[#30363D]'
+                          }`}
+                        >
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
+                              entry.rank === 1
+                                ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white'
+                                : entry.rank === 2
+                                ? 'bg-gradient-to-br from-gray-300 to-gray-500 text-white'
+                                : entry.rank === 3
+                                ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white'
+                                : 'bg-white/5 text-white/60'
+                            }`}
+                          >
+                            {entry.rank}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <div className="font-bold text-white">{entry.username}</div>
+                              {isCurrentUser && (
+                                <span className="px-2 py-0.5 bg-[#C1322B]/20 border border-[#C1322B]/30 rounded text-[#C1322B] text-xs font-semibold">
+                                  Vous
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs text-white/50">
+                              {entry.predictions_count} pronostic{entry.predictions_count > 1 ? 's' : ''} validé{entry.predictions_count > 1 ? 's' : ''}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={`text-xl font-bold ${entry.total_points > 0 ? 'text-[#C1322B]' : 'text-white/40'}`}>
+                              {entry.total_points}
+                            </div>
+                            <div className="text-xs text-white/50">point{entry.total_points > 1 ? 's' : ''}</div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             )}
           </>

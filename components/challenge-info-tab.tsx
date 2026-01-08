@@ -1,6 +1,6 @@
 'use client';
 
-import { Trophy, Calendar, Target, Award, Lock } from 'lucide-react';
+import { Trophy, Calendar, Target, Award, Lock, X } from 'lucide-react';
 
 interface ChallengeInfoTabProps {
   challenge: {
@@ -103,23 +103,56 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
           <h3 className="text-white font-bold text-lg">Comment gagner des points ?</h3>
         </div>
         <div className="space-y-3">
-          <div className="p-3 bg-white/5 rounded-lg">
-            <div className="text-white font-semibold mb-1 text-sm">Score exact</div>
-            <div className="text-white/60 text-xs">
-              Prédire le score exact = <span className="text-emerald-500 font-bold">100 pts × cote moyenne + 150 pts bonus</span>
+          <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                <Trophy className="text-emerald-500" size={16} />
+              </div>
+              <div className="text-white font-bold text-sm">Score exact</div>
+            </div>
+            <div className="text-white/80 text-xs leading-relaxed">
+              Prédire le score exact du match
+            </div>
+            <div className="mt-2 px-3 py-2 bg-black/20 rounded-lg">
+              <span className="text-emerald-400 font-bold text-sm">(100 × cote) + 150 pts</span>
             </div>
           </div>
-          <div className="p-3 bg-white/5 rounded-lg">
-            <div className="text-white font-semibold mb-1 text-sm">Bon résultat</div>
-            <div className="text-white/60 text-xs">
-              Prédire le bon résultat (1, X ou 2) = <span className="text-emerald-500 font-bold">100 pts × cote moyenne</span>
+
+          <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                <Target className="text-blue-500" size={16} />
+              </div>
+              <div className="text-white font-bold text-sm">Bon résultat</div>
+            </div>
+            <div className="text-white/80 text-xs leading-relaxed">
+              Prédire le bon résultat (victoire 1, match nul X, ou victoire 2) mais score incorrect
+            </div>
+            <div className="mt-2 px-3 py-2 bg-black/20 rounded-lg">
+              <span className="text-blue-400 font-bold text-sm">100 × cote</span>
             </div>
           </div>
-          <div className="p-3 bg-white/5 rounded-lg">
-            <div className="text-white font-semibold mb-1 text-sm">Mauvais pronostic</div>
-            <div className="text-white/60 text-xs">
-              Pronostic incorrect = <span className="text-red-500 font-bold">0 point</span>
+
+          <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
+                <X className="text-red-500" size={16} />
+              </div>
+              <div className="text-white font-bold text-sm">Mauvais pronostic</div>
             </div>
+            <div className="text-white/80 text-xs leading-relaxed">
+              Pronostic incorrect
+            </div>
+            <div className="mt-2 px-3 py-2 bg-black/20 rounded-lg">
+              <span className="text-red-400 font-bold text-sm">0 point</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+          <div className="text-amber-500 text-xs font-semibold mb-1">Note importante</div>
+          <div className="text-white/70 text-xs">
+            La cote utilisée pour le calcul correspond au résultat que vous avez prédit (1, X ou 2).
           </div>
         </div>
       </div>
