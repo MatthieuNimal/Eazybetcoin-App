@@ -146,15 +146,30 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
         </div>
       </div>
 
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex-1 text-center">
-          <div className="font-bold text-white text-lg mb-1">{match.match.team_a}</div>
-          <div className="text-xs text-white/50">Cote: {match.match.odds_a.toFixed(2)}</div>
+      <div className="mb-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex-1 text-center">
+            <div className="font-bold text-white text-lg mb-1">{match.match.team_a}</div>
+          </div>
+          <div className="px-4 text-white/40 font-bold">VS</div>
+          <div className="flex-1 text-center">
+            <div className="font-bold text-white text-lg mb-1">{match.match.team_b}</div>
+          </div>
         </div>
-        <div className="px-4 text-white/40 font-bold">VS</div>
-        <div className="flex-1 text-center">
-          <div className="font-bold text-white text-lg mb-1">{match.match.team_b}</div>
-          <div className="text-xs text-white/50">Cote: {match.match.odds_b.toFixed(2)}</div>
+
+        <div className="flex items-center justify-center gap-2 text-xs">
+          <div className="flex items-center gap-1 px-3 py-1.5 bg-white/5 rounded-lg border border-white/10">
+            <span className="text-white/50">1:</span>
+            <span className="text-white font-bold">{match.match.odds_a.toFixed(2)}</span>
+          </div>
+          <div className="flex items-center gap-1 px-3 py-1.5 bg-white/5 rounded-lg border border-white/10">
+            <span className="text-white/50">X:</span>
+            <span className="text-white font-bold">{match.match.odds_draw.toFixed(2)}</span>
+          </div>
+          <div className="flex items-center gap-1 px-3 py-1.5 bg-white/5 rounded-lg border border-white/10">
+            <span className="text-white/50">2:</span>
+            <span className="text-white font-bold">{match.match.odds_b.toFixed(2)}</span>
+          </div>
         </div>
       </div>
 

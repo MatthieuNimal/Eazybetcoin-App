@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Trophy, Info, Users, Calendar } from 'lucide-react';
+import { ArrowLeft, Trophy, Info, Users, Calendar, Lock } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { ChallengeCountdown } from '@/components/challenge-countdown';
 import { ChallengeMatchCard } from '@/components/challenge-match-card';
+import { ChallengeInfoTab } from '@/components/challenge-info-tab';
+import { ChallengeFab } from '@/components/challenge-fab';
 
 interface Challenge {
   id: string;
@@ -74,13 +76,15 @@ export default function ChallengeDetailPage() {
   const { user, profile } = useAuth();
   const challengeId = params?.id as string;
 
-  const [activeTab, setActiveTab] = useState<TabType>('matches');
+  const [activeTab, setActiveTab] = useState<TabType>('info');
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [matches, setMatches] = useState<ChallengeMatch[]>([]);
   const [userGrid, setUserGrid] = useState<UserGrid | null>(null);
   const [predictions, setPredictions] = useState<Record<string, Prediction>>({});
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasEntered, setHasEntered] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -144,46 +148,57 @@ export default function ChallengeDetailPage() {
           .maybeSingle();
 
         if (profileData) {
-          let { data: gridData } = await supabase
-            .from('challenge_grids')
+          const { data: entryData } = await supabase
+            .from('challenge_entries')
             .select('*')
             .eq('challenge_id', challengeId)
             .eq('user_id', profileData.id)
             .maybeSingle();
 
-          if (!gridData) {
-            const { data: newGrid } = await supabase
+          if (entryData) {
+            setHasEntered(true);
+
+            let { data: gridData } = await supabase
               .from('challenge_grids')
-              .insert({
-                challenge_id: challengeId,
-                user_id: profileData.id,
-              })
-              .select()
-              .single();
-
-            gridData = newGrid;
-          }
-
-          if (gridData) {
-            setUserGrid(gridData);
-
-            const { data: predictionsData } = await supabase
-              .from('challenge_predictions')
               .select('*')
-              .eq('grid_id', gridData.id);
+              .eq('challenge_id', challengeId)
+              .eq('user_id', profileData.id)
+              .maybeSingle();
 
-            if (predictionsData) {
-              const predMap: Record<string, Prediction> = {};
-              predictionsData.forEach((pred: any) => {
-                predMap[pred.challenge_match_id] = {
-                  challenge_match_id: pred.challenge_match_id,
-                  predicted_home_score: pred.predicted_home_score,
-                  predicted_away_score: pred.predicted_away_score,
-                  is_validated: pred.is_validated || false,
-                  validated_at: pred.validated_at,
-                };
-              });
-              setPredictions(predMap);
+            if (!gridData) {
+              const { data: newGrid } = await supabase
+                .from('challenge_grids')
+                .insert({
+                  challenge_id: challengeId,
+                  user_id: profileData.id,
+                })
+                .select()
+                .single();
+
+              gridData = newGrid;
+            }
+
+            if (gridData) {
+              setUserGrid(gridData);
+
+              const { data: predictionsData } = await supabase
+                .from('challenge_predictions')
+                .select('*')
+                .eq('grid_id', gridData.id);
+
+              if (predictionsData) {
+                const predMap: Record<string, Prediction> = {};
+                predictionsData.forEach((pred: any) => {
+                  predMap[pred.challenge_match_id] = {
+                    challenge_match_id: pred.challenge_match_id,
+                    predicted_home_score: pred.predicted_home_score,
+                    predicted_away_score: pred.predicted_away_score,
+                    is_validated: pred.is_validated || false,
+                    validated_at: pred.validated_at,
+                  };
+                });
+                setPredictions(predMap);
+              }
             }
           }
         }
@@ -204,8 +219,31 @@ export default function ChallengeDetailPage() {
     }
   };
 
+  const handleEnterChallenge = async () => {
+    if (!user || hasEntered) return;
+
+    setIsEntering(true);
+    try {
+      const { supabase } = await import('@/lib/supabase-client');
+
+      await supabase.from('challenge_entries').insert({
+        user_id: user.id,
+        challenge_id: challengeId,
+      });
+
+      setHasEntered(true);
+      await fetchChallengeData();
+      setActiveTab('matches');
+    } catch (error) {
+      console.error('Error entering challenge:', error);
+      alert('Erreur lors de l\'entrée dans le challenge');
+    } finally {
+      setIsEntering(false);
+    }
+  };
+
   const handleValidateMatch = async (matchId: string, homeScore: number, awayScore: number) => {
-    if (!userGrid) return;
+    if (!userGrid || !hasEntered) return;
 
     try {
       const { supabase } = await import('@/lib/supabase-client');
@@ -311,156 +349,128 @@ export default function ChallengeDetailPage() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6">
-        {activeTab === 'matches' && (
-          <div className="space-y-4">
-            {matches.length === 0 ? (
-              <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
-                <div className="text-white/60">Aucun match disponible pour ce challenge</div>
-              </div>
-            ) : (
-              matches.map((cm) => (
-                <ChallengeMatchCard
-                  key={cm.id}
-                  match={cm}
-                  prediction={predictions[cm.id] || null}
-                  onValidate={handleValidateMatch}
-                />
-              ))
-            )}
-          </div>
+        {activeTab === 'info' && (
+          <ChallengeInfoTab
+            challenge={challenge}
+            hasEntered={hasEntered}
+            onEnter={handleEnterChallenge}
+            isEntering={isEntering}
+          />
         )}
 
-        {activeTab === 'info' && (
-          <div className="space-y-6">
-            <div className="glassmorphism border border-[#30363D] rounded-2xl p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Trophy size={24} className="text-amber-500" />
-                <h2 className="text-xl font-bold text-white">Cagnotte</h2>
+        {activeTab === 'matches' && (
+          <>
+            {!hasEntered ? (
+              <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-8 text-center">
+                <Lock size={48} className="mx-auto mb-4 text-amber-500" />
+                <h3 className="text-xl font-bold text-white mb-2">Challenge verrouillé</h3>
+                <p className="text-white/70 text-sm mb-6">
+                  Vous devez entrer dans le challenge pour accéder aux matchs et faire vos pronos.
+                </p>
+                <button
+                  onClick={() => setActiveTab('info')}
+                  className="px-6 py-3 bg-gradient-to-r from-[#C1322B] to-[#E63946] text-white font-bold rounded-xl hover:shadow-lg hover:shadow-[#C1322B]/30 transition-all active:scale-95"
+                >
+                  Voir les infos et entrer
+                </button>
               </div>
-              <div className="text-4xl font-bold text-white mb-2">
-                {challenge.prize_pool} €
-              </div>
-              <p className="text-white/60 text-sm">
-                Distribution selon le classement final
-              </p>
-            </div>
-
-            <div className="glassmorphism border border-[#30363D] rounded-2xl p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Calendar size={24} className="text-blue-400" />
-                <h2 className="text-xl font-bold text-white">Dates & Temps Restant</h2>
-              </div>
+            ) : (
               <div className="space-y-4">
-                <div>
-                  <div className="text-xs text-white/50 mb-1">Début</div>
-                  <div className="text-white font-semibold">
-                    {new Date(challenge.start_date).toLocaleDateString('fr-FR', {
-                      weekday: 'long',
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                {matches.length === 0 ? (
+                  <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
+                    <div className="text-white/60">Aucun match disponible pour ce challenge</div>
                   </div>
-                </div>
-                <div>
-                  <div className="text-xs text-white/50 mb-1">Fin</div>
-                  <div className="text-white font-semibold mb-3">
-                    {new Date(challenge.end_date).toLocaleDateString('fr-FR', {
-                      weekday: 'long',
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-white/50 mb-2">Temps restant</div>
-                  <ChallengeCountdown endDate={challenge.end_date} />
-                </div>
-              </div>
-            </div>
-
-            <div className="glassmorphism border border-[#30363D] rounded-2xl p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Info size={24} className="text-purple-400" />
-                <h2 className="text-xl font-bold text-white">Description</h2>
-              </div>
-              <p className="text-white/80 text-sm leading-relaxed">
-                {challenge.description}
-              </p>
-            </div>
-
-            {challenge.rules && (
-              <div className="glassmorphism border border-[#30363D] rounded-2xl p-6">
-                <h3 className="text-lg font-bold text-white mb-3">Règles de Points</h3>
-                <div className="text-white/80 text-sm leading-relaxed whitespace-pre-line">
-                  {challenge.rules}
-                </div>
+                ) : (
+                  matches.map((cm) => (
+                    <ChallengeMatchCard
+                      key={cm.id}
+                      match={cm}
+                      prediction={predictions[cm.id] || null}
+                      onValidate={handleValidateMatch}
+                    />
+                  ))
+                )}
               </div>
             )}
-
-            <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <p className="text-blue-400 text-sm">
-                <span className="font-semibold">Mode indépendant:</span> Ce mode est indépendant du jeu gratuit EazyBet. Les points de ce challenge n'affectent pas votre classement global.
-              </p>
-            </div>
-          </div>
+          </>
         )}
 
         {activeTab === 'leaderboard' && (
-          <div className="space-y-3">
-            {leaderboard.length === 0 ? (
-              <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
-                <Users size={40} className="mx-auto mb-3 text-white/40" />
-                <div className="text-white/60 text-sm">
-                  Aucun participant n'a encore validé sa grille
-                </div>
+          <>
+            {!hasEntered ? (
+              <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-8 text-center">
+                <Lock size={48} className="mx-auto mb-4 text-amber-500" />
+                <h3 className="text-xl font-bold text-white mb-2">Challenge verrouillé</h3>
+                <p className="text-white/70 text-sm mb-6">
+                  Entrez dans le challenge pour apparaître dans le classement.
+                </p>
+                <button
+                  onClick={() => setActiveTab('info')}
+                  className="px-6 py-3 bg-gradient-to-r from-[#C1322B] to-[#E63946] text-white font-bold rounded-xl hover:shadow-lg hover:shadow-[#C1322B]/30 transition-all active:scale-95"
+                >
+                  Voir les infos et entrer
+                </button>
               </div>
             ) : (
-              leaderboard.map((entry) => (
-                <div
-                  key={entry.user_id}
-                  className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 ${
-                    entry.rank <= 3
-                      ? 'border-amber-500/30 bg-amber-500/5'
-                      : 'border-[#30363D]'
-                  }`}
-                >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                      entry.rank === 1
-                        ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white'
-                        : entry.rank === 2
-                        ? 'bg-gradient-to-br from-gray-300 to-gray-500 text-white'
-                        : entry.rank === 3
-                        ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white'
-                        : 'bg-white/5 text-white/60'
-                    }`}
-                  >
-                    {entry.rank}
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-bold text-white">{entry.username}</div>
-                    <div className="text-xs text-white/50">
-                      {entry.predictions_count} pronostic{entry.predictions_count > 1 ? 's' : ''}
+              <div className="space-y-3">
+                {leaderboard.length === 0 ? (
+                  <div className="glassmorphism border border-[#30363D] rounded-2xl p-8 text-center">
+                    <Users size={40} className="mx-auto mb-3 text-white/40" />
+                    <div className="text-white/60 text-sm">
+                      Aucun participant n'a encore validé sa grille
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xl font-bold text-[#C1322B]">
-                      {entry.total_points}
+                ) : (
+                  leaderboard.map((entry) => (
+                    <div
+                      key={entry.user_id}
+                      className={`glassmorphism border rounded-2xl p-4 flex items-center gap-4 ${
+                        entry.rank <= 3
+                          ? 'border-amber-500/30 bg-amber-500/5'
+                          : 'border-[#30363D]'
+                      }`}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
+                          entry.rank === 1
+                            ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white'
+                            : entry.rank === 2
+                            ? 'bg-gradient-to-br from-gray-300 to-gray-500 text-white'
+                            : entry.rank === 3
+                            ? 'bg-gradient-to-br from-orange-400 to-orange-600 text-white'
+                            : 'bg-white/5 text-white/60'
+                        }`}
+                      >
+                        {entry.rank}
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-bold text-white">{entry.username}</div>
+                        <div className="text-xs text-white/50">
+                          {entry.predictions_count} pronostic{entry.predictions_count > 1 ? 's' : ''}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-[#C1322B]">
+                          {entry.total_points}
+                        </div>
+                        <div className="text-xs text-white/50">points</div>
+                      </div>
                     </div>
-                    <div className="text-xs text-white/50">points</div>
-                  </div>
-                </div>
-              ))
+                  ))
+                )}
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
+
+      {hasEntered && (
+        <ChallengeFab
+          onNavigate={setActiveTab}
+          predictionsCount={Object.values(predictions).filter((p) => p.is_validated).length}
+          totalMatches={matches.length}
+        />
+      )}
     </div>
   );
 }
