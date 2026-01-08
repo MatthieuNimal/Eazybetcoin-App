@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { AlertCircle } from 'lucide-react';
 
 interface TapToEarnModalProps {
   open: boolean;
@@ -32,10 +33,41 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
   const [showButton, setShowButton] = useState(true);
+  const [tokensEarnedToday, setTokensEarnedToday] = useState(0);
+  const [tokensRemainingToday, setTokensRemainingToday] = useState(21000);
+  const [maxTokensPerDay, setMaxTokensPerDay] = useState(21000);
+  const [isLimitReached, setIsLimitReached] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
 
+  useEffect(() => {
+    if (open) {
+      fetchTapStats();
+    }
+  }, [open]);
+
+  const fetchTapStats = async () => {
+    try {
+      setIsLoading(true);
+      const response = await fetch('/api/user/tap-earn');
+      if (response.ok) {
+        const data = await response.json();
+        setTokensEarnedToday(data.tokens_earned_today);
+        setTokensRemainingToday(data.tokens_remaining_today);
+        setMaxTokensPerDay(data.max_tokens_per_day);
+        setIsLimitReached(data.is_limit_reached);
+        setErrorMessage('');
+      }
+    } catch (error) {
+      console.error('Error fetching tap stats:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (activeTaps >= 3) return;
+    if (activeTaps >= 3 || isLimitReached || isLoading) return;
 
     setTapCount((prev) => prev + 1);
     setActiveTaps((prev) => prev + 1);
@@ -74,6 +106,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
     setIsCollecting(true);
     setShowButton(false);
+    setErrorMessage('');
 
     const tokensToEarn = tapCount * 1;
 
@@ -83,6 +116,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
       const result = await earnTokens(tapCount);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
+
+      if (result.tokens_earned_today !== undefined) {
+        setTokensEarnedToday(result.tokens_earned_today);
+        setTokensRemainingToday(result.tokens_remaining_today);
+        if (result.tokens_remaining_today <= 0) {
+          setIsLimitReached(true);
+        }
+      }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
@@ -120,6 +161,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.error('[Tap-to-Earn] Error earning tokens:', error);
       console.error('[Tap-to-Earn] Error details:', error.message);
 
+      if (error.message && error.message.includes('Limite quotidienne atteinte')) {
+        setErrorMessage(error.message);
+        setIsLimitReached(true);
+        await fetchTapStats();
+      } else {
+        setErrorMessage(error.message || 'Une erreur est survenue');
+      }
+
       setIsCollecting(false);
       setShowButton(true);
     }
@@ -135,9 +184,60 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
           <p className="text-slate-400 text-center text-sm mt-2">
             Tapez rapidement pour accumuler des récompenses
           </p>
+          {!isLoading && (
+            <div className="mt-4 p-3 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/30 rounded-xl">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-slate-300 text-xs font-semibold">Tap-to-Earn aujourd&apos;hui :</span>
+                <span className={`text-sm font-bold ${isLimitReached ? 'text-red-400' : 'text-purple-400'}`}>
+                  {tokensEarnedToday.toLocaleString()} / {maxTokensPerDay.toLocaleString()}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-slate-700/50 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 ${
+                    isLimitReached
+                      ? 'bg-gradient-to-r from-red-500 to-orange-500'
+                      : 'bg-gradient-to-r from-purple-500 to-blue-500'
+                  }`}
+                  style={{ width: `${Math.min((tokensEarnedToday / maxTokensPerDay) * 100, 100)}%` }}
+                />
+              </div>
+              {!isLimitReached && tokensRemainingToday < 1000 && (
+                <p className="text-amber-400 text-xs mt-2 text-center">
+                  Plus que {tokensRemainingToday.toLocaleString()} jetons disponibles aujourd&apos;hui
+                </p>
+              )}
+            </div>
+          )}
         </DialogHeader>
 
         <div className="py-10">
+          {errorMessage && (
+            <div className="mb-6 p-4 bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/30 rounded-xl">
+              <div className="flex items-start gap-3">
+                <AlertCircle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-red-400 text-sm font-semibold mb-1">Limite quotidienne atteinte</p>
+                  <p className="text-slate-300 text-xs leading-relaxed">{errorMessage}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isLimitReached && !errorMessage && (
+            <div className="mb-6 p-4 bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/30 rounded-xl">
+              <div className="flex items-start gap-3">
+                <AlertCircle size={20} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-red-400 text-sm font-semibold mb-1">Limite quotidienne atteinte</p>
+                  <p className="text-slate-300 text-xs leading-relaxed">
+                    Tu as gagné le maximum de <span className="font-bold">{maxTokensPerDay.toLocaleString()} jetons</span> aujourd&apos;hui via Tap-to-Earn. Reviens demain ou continue à gagner des jetons grâce aux paris.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <motion.div
             className="text-center mb-8 relative"
             animate={{
@@ -156,18 +256,22 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
           <motion.div
             onClick={handleTap}
-            className="relative mx-auto w-56 h-56 rounded-full cursor-pointer select-none flex items-center justify-center overflow-visible"
+            className={`relative mx-auto w-56 h-56 rounded-full select-none flex items-center justify-center overflow-visible ${
+              isLimitReached || isLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+            }`}
             style={{
               userSelect: 'none',
             }}
-            whileHover={{
+            whileHover={!isLimitReached && !isLoading ? {
               scale: 1.02,
-            }}
-            whileTap={{
+            } : {}}
+            whileTap={!isLimitReached && !isLoading ? {
               scale: 0.98,
-            }}
+            } : {}}
           >
-            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-yellow-400/30 via-orange-400/20 to-red-400/30 blur-2xl animate-pulse"></div>
+            <div className={`absolute inset-0 rounded-full blur-2xl ${
+              isLimitReached ? 'bg-gradient-to-br from-red-400/20 via-orange-400/10 to-red-400/20' : 'bg-gradient-to-br from-yellow-400/30 via-orange-400/20 to-red-400/30 animate-pulse'
+            }`}></div>
 
             <motion.div
               key={rotationKey}
@@ -241,16 +345,18 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
           <motion.p
             className="text-center text-slate-400 mt-8 text-sm font-medium"
-            animate={{
+            animate={!isLimitReached ? {
               opacity: [0.5, 1, 0.5],
-            }}
+            } : {}}
             transition={{
               duration: 2,
               repeat: Infinity,
               ease: 'easeInOut',
             }}
           >
-            Tapez sur le logo pour gagner des jetons
+            {isLimitReached
+              ? 'Limite quotidienne atteinte - Reviens demain !'
+              : 'Tapez sur le logo pour gagner des jetons'}
           </motion.p>
 
           {tapCount > 0 && showButton && (

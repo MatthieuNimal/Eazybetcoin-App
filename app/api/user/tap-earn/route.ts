@@ -3,7 +3,14 @@ import { supabase } from '@/lib/supabase-client';
 import { requireAuth, createErrorResponse, createSuccessResponse } from '@/lib/auth-utils';
 
 const TOKENS_PER_TAP = 1;
-const MAX_TAPS_PER_DAY = 100;
+const MAX_TOKENS_PER_DAY = 21000;
+
+function getTodayStartParis(): Date {
+  const now = new Date();
+  const parisTime = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Paris' }));
+  parisTime.setHours(0, 0, 0, 0);
+  return parisTime;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,31 +24,32 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Invalid number of taps (must be 1-10)', 400);
     }
 
-    // Check daily tap limit
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStartParis = getTodayStartParis();
 
     const { data: todayTaps, error: tapsError } = await supabase
       .from('tap_earnings')
       .select('tokens_earned')
       .eq('user_id', user!.id)
-      .gte('created_at', today.toISOString());
+      .gte('created_at', todayStartParis.toISOString());
 
     if (tapsError) {
       console.error('Tap earnings fetch error:', tapsError);
       return createErrorResponse('Failed to check tap limit', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
+    const totalTokensEarnedToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
 
-    if (totalTapsCountToday >= MAX_TAPS_PER_DAY) {
-      return createErrorResponse('Daily tap limit reached. Come back tomorrow!', 429);
+    if (totalTokensEarnedToday >= MAX_TOKENS_PER_DAY) {
+      return createErrorResponse(
+        `Limite quotidienne atteinte. Tu as gagné le maximum de ${MAX_TOKENS_PER_DAY.toLocaleString()} jetons aujourd'hui via Tap-to-Earn. Reviens demain ou continue à gagner des jetons grâce aux paris.`,
+        429
+      );
     }
 
-    const remainingTaps = MAX_TAPS_PER_DAY - totalTapsCountToday;
-    const actualTaps = Math.min(taps, remainingTaps);
-    const tokensEarned = actualTaps * TOKENS_PER_TAP;
+    const remainingTokens = MAX_TOKENS_PER_DAY - totalTokensEarnedToday;
+    const requestedTokens = taps * TOKENS_PER_TAP;
+    const tokensEarned = Math.min(requestedTokens, remainingTokens);
+    const actualTaps = tokensEarned / TOKENS_PER_TAP;
 
     // Get current profile
     const { data: profile, error: profileError } = await supabase
@@ -83,7 +91,9 @@ export async function POST(request: NextRequest) {
       tokens_earned: tokensEarned,
       new_balance: profile.tokens + tokensEarned,
       taps_used: actualTaps,
-      remaining_taps: remainingTaps - actualTaps,
+      tokens_earned_today: totalTokensEarnedToday + tokensEarned,
+      tokens_remaining_today: MAX_TOKENS_PER_DAY - (totalTokensEarnedToday + tokensEarned),
+      max_tokens_per_day: MAX_TOKENS_PER_DAY,
     });
 
   } catch (error: any) {
@@ -97,30 +107,27 @@ export async function GET(request: NextRequest) {
     const { user, response } = await requireAuth(request);
     if (response) return response;
 
-    // Get today's tap count
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStartParis = getTodayStartParis();
 
     const { data: todayTaps, error } = await supabase
       .from('tap_earnings')
       .select('tokens_earned')
       .eq('user_id', user!.id)
-      .gte('created_at', today.toISOString());
+      .gte('created_at', todayStartParis.toISOString());
 
     if (error) {
       console.error('Tap earnings fetch error:', error);
       return createErrorResponse('Failed to fetch tap stats', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
+    const totalTokensEarnedToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
 
     return createSuccessResponse({
-      taps_used: totalTapsCountToday,
-      taps_remaining: MAX_TAPS_PER_DAY - totalTapsCountToday,
-      max_taps: MAX_TAPS_PER_DAY,
+      tokens_earned_today: totalTokensEarnedToday,
+      tokens_remaining_today: MAX_TOKENS_PER_DAY - totalTokensEarnedToday,
+      max_tokens_per_day: MAX_TOKENS_PER_DAY,
       tokens_per_tap: TOKENS_PER_TAP,
-      total_tokens_earned_today: totalTapsToday,
+      is_limit_reached: totalTokensEarnedToday >= MAX_TOKENS_PER_DAY,
     });
 
   } catch (error: any) {

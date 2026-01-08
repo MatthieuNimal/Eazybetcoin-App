@@ -543,48 +543,21 @@ export async function earnTokens(taps: number = 1) {
   console.log('[earnTokens] ========== START ==========');
   console.log('[earnTokens] Called with taps:', taps);
 
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  console.log('[earnTokens] Auth check:', { hasUser: !!user, userId: user?.id, authError });
+  const response = await fetch('/api/user/tap-earn', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ taps }),
+  });
 
-  if (!user) {
-    console.error('[earnTokens] No user found!');
-    throw new Error('Non authentifié');
+  if (!response.ok) {
+    const errorData = await response.json();
+    console.error('[earnTokens] API error:', errorData);
+    throw new Error(errorData.error || 'Erreur lors de la récupération des jetons');
   }
 
-  const tokensEarned = taps * 1;
-
-  console.log('[earnTokens] Tokens to earn:', tokensEarned);
-
-  console.log('[earnTokens] Calling increment_tokens RPC...');
-  const { data: newBalance, error: updateError } = await supabase
-    .rpc('increment_tokens', {
-      p_user_id: user.id,
-      p_amount: tokensEarned
-    });
-
-  console.log('[earnTokens] RPC result:', { newBalance, updateError });
-
-  if (updateError) {
-    console.error('[earnTokens] RPC error details:', JSON.stringify(updateError));
-    throw new Error('Erreur lors de la mise à jour des jetons: ' + updateError.message);
-  }
-
-  console.log('[earnTokens] Inserting tap record...');
-  const { error: insertError } = await supabase
-    .from('tap_earnings')
-    .insert({
-      user_id: user.id,
-      tokens_earned: tokensEarned,
-    });
-
-  console.log('[earnTokens] Insert result:', { insertError });
-
-  const result = {
-    tokens_earned: tokensEarned,
-    new_balance: newBalance,
-    remaining_taps: null,
-  };
-
+  const result = await response.json();
   console.log('[earnTokens] ========== SUCCESS ==========');
   console.log('[earnTokens] Returning:', result);
 
