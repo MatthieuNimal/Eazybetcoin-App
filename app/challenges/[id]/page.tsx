@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Trophy, Info, Users, Calendar, Lock, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Trophy, Info, Users, Calendar, Lock, RefreshCw, Radio } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { ChallengeCountdown } from '@/components/challenge-countdown';
 import { ChallengeMatchCard } from '@/components/challenge-match-card';
@@ -86,6 +86,8 @@ export default function ChallengeDetailPage() {
   const [hasEntered, setHasEntered] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const [isRefreshingLeaderboard, setIsRefreshingLeaderboard] = useState(false);
+  const [isLiveConnected, setIsLiveConnected] = useState(false);
+  const realtimeChannelRef = useRef<any>(null);
 
   const fetchLeaderboard = useCallback(async () => {
     if (!challengeId) return;
@@ -127,6 +129,72 @@ export default function ChallengeDetailPage() {
 
     return () => clearInterval(interval);
   }, [hasEntered, activeTab, fetchLeaderboard]);
+
+  useEffect(() => {
+    if (!challengeId || !hasEntered) return;
+
+    const setupRealtimeSubscription = async () => {
+      const { supabase } = await import('@/lib/supabase-client');
+
+      if (realtimeChannelRef.current) {
+        await supabase.removeChannel(realtimeChannelRef.current);
+      }
+
+      const channel = supabase
+        .channel(`challenge-${challengeId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'challenge_grids',
+            filter: `challenge_id=eq.${challengeId}`,
+          },
+          (payload) => {
+            console.log('[Realtime] Challenge grids updated:', payload);
+            fetchLeaderboard();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'challenge_predictions',
+          },
+          (payload) => {
+            console.log('[Realtime] Challenge predictions updated:', payload);
+            if (userGrid && payload.new && (payload.new as any).grid_id === userGrid.id) {
+              fetchChallengeData();
+            }
+          }
+        )
+        .subscribe((status) => {
+          console.log('[Realtime] Subscription status:', status);
+          if (status === 'SUBSCRIBED') {
+            setIsLiveConnected(true);
+          } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
+            setIsLiveConnected(false);
+          }
+        });
+
+      realtimeChannelRef.current = channel;
+    };
+
+    setupRealtimeSubscription();
+
+    return () => {
+      const cleanup = async () => {
+        if (realtimeChannelRef.current) {
+          const { supabase } = await import('@/lib/supabase-client');
+          await supabase.removeChannel(realtimeChannelRef.current);
+          realtimeChannelRef.current = null;
+          setIsLiveConnected(false);
+        }
+      };
+      cleanup();
+    };
+  }, [challengeId, hasEntered, userGrid, fetchLeaderboard]);
 
   const fetchChallengeData = async () => {
     try {
@@ -484,11 +552,19 @@ export default function ChallengeDetailPage() {
             ) : (
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Trophy size={20} className="text-amber-400" />
-                    <span className="text-white font-bold text-lg">
-                      {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
-                    </span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <Trophy size={20} className="text-amber-400" />
+                      <span className="text-white font-bold text-lg">
+                        {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                    {isLiveConnected && (
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gradient-to-r from-emerald-500/20 to-green-500/20 border border-emerald-500/30 rounded-lg">
+                        <Radio size={12} className="text-emerald-400 animate-pulse" />
+                        <span className="text-emerald-400 text-xs font-bold">LIVE</span>
+                      </div>
+                    )}
                   </div>
                   <button
                     onClick={fetchLeaderboard}
