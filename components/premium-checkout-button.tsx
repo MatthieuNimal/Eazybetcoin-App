@@ -18,6 +18,11 @@ export function PremiumCheckoutButton({ className, children }: PremiumCheckoutBu
       setLoading(true);
       setError(null);
 
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Vous devez être connecté pour acheter le Premium');
+      }
+
       const { data: configData, error: configError } = await supabase
         .from('system_config')
         .select('value')
@@ -33,20 +38,13 @@ export function PremiumCheckoutButton({ className, children }: PremiumCheckoutBu
       }
 
       const priceId = configData.value;
-
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('Vous devez être connecté pour acheter le Premium');
-      }
-
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
       const response = await fetch(`${supabaseUrl}/functions/v1/stripe-checkout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${anonKey}`,
+          'Authorization': `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           price_id: priceId,
