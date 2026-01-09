@@ -107,8 +107,28 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     }
 
     debugInfo.api_called = true;
-    const availableMatches = await fetchMatchesFromAPI(apiKey, weekDates.start, weekDates.end, debugInfo);
-    debugInfo.matches_from_api = availableMatches.length;
+    let availableMatches: any[] = [];
+
+    try {
+      availableMatches = await fetchMatchesFromAPI(apiKey, weekDates.start, weekDates.end, debugInfo);
+      debugInfo.matches_from_api = availableMatches.length;
+    } catch (fetchError: any) {
+      console.error('[Weekly Challenge] Fatal error fetching matches from API:', fetchError);
+
+      let errorMessage = 'Unable to connect to the external sports data API. ';
+      if (fetchError.name === 'TypeError' && fetchError.message.includes('fetch')) {
+        errorMessage += 'Network request failed - this may be due to DNS issues, network blocking, or the API being temporarily unavailable. Please try again later.';
+      } else if (fetchError.name === 'AbortError') {
+        errorMessage += 'Request timed out after 30 seconds. The API may be experiencing high load.';
+      } else {
+        errorMessage += `Error: ${fetchError.message}`;
+      }
+
+      debugInfo.last_error_message = errorMessage;
+      debugInfo.api_status = 'ERROR';
+      debugInfo.response_time_ms = Date.now() - startTime;
+      return { challenge: null, debug: debugInfo };
+    }
 
     if (availableMatches.length === 0) {
       debugInfo.api_status = 'NO_MATCHES';
@@ -211,9 +231,15 @@ async function fetchMatchesFromAPI(
 
       const url = `https://api.the-odds-api.com/v4/sports/${league}/odds/?regions=eu&markets=h2h&apiKey=${apiKey}`;
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        headers: {
+          'Accept': 'application/json',
+        },
+        signal: AbortSignal.timeout(30000),
+      });
 
       if (!response.ok) {
+        console.warn(`[Weekly Challenge] API returned ${response.status} for ${league}`);
         continue;
       }
 
@@ -261,7 +287,8 @@ async function fetchMatchesFromAPI(
           });
         }
       }
-    } catch (leagueError) {
+    } catch (leagueError: any) {
+      console.error(`[Weekly Challenge] Error fetching league ${league}:`, leagueError.message);
       continue;
     }
   }

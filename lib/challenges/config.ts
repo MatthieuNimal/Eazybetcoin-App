@@ -29,14 +29,14 @@ export function getWeekDates(timezone: string = 'Europe/Paris') {
   monday.setDate(currentDate.getDate() + daysUntilMonday);
   monday.setHours(0, 0, 0, 0);
 
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  sunday.setHours(23, 59, 59, 999);
+  const endDate = new Date(monday);
+  endDate.setDate(monday.getDate() + 13);
+  endDate.setHours(23, 59, 59, 999);
 
   return {
     start: monday.toISOString(),
-    end: sunday.toISOString(),
-    weekLabel: `${monday.getDate().toString().padStart(2, '0')}/${(monday.getMonth() + 1).toString().padStart(2, '0')} au ${sunday.getDate().toString().padStart(2, '0')}/${(sunday.getMonth() + 1).toString().padStart(2, '0')}`,
+    end: endDate.toISOString(),
+    weekLabel: `${monday.getDate().toString().padStart(2, '0')}/${(monday.getMonth() + 1).toString().padStart(2, '0')} au ${endDate.getDate().toString().padStart(2, '0')}/${(endDate.getMonth() + 1).toString().padStart(2, '0')}`,
   };
 }
 
