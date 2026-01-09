@@ -239,7 +239,14 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 value={homeScore}
                 onChange={(e) => setHomeScore(parseInt(e.target.value) || 0)}
                 disabled={isValidated}
-                className={`w-20 h-16 text-center text-2xl font-black bg-gradient-to-br from-white/10 to-white/5 border-2 rounded-xl text-white transition-all ${
+                style={{
+                  color: 'white',
+                  backgroundColor: 'rgba(255,255,255,0.08)',
+                  caretColor: 'white',
+                  opacity: 1,
+                  WebkitTextFillColor: 'white',
+                } as React.CSSProperties}
+                className={`w-20 h-16 text-center text-lg font-extrabold border-2 rounded-xl transition-all ${
                   isValidated
                     ? 'border-blue-500/30 cursor-not-allowed opacity-70'
                     : 'border-purple-500/30 hover:border-purple-500/50 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20'
@@ -253,7 +260,14 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 value={awayScore}
                 onChange={(e) => setAwayScore(parseInt(e.target.value) || 0)}
                 disabled={isValidated}
-                className={`w-20 h-16 text-center text-2xl font-black bg-gradient-to-br from-white/10 to-white/5 border-2 rounded-xl text-white transition-all ${
+                style={{
+                  color: 'white',
+                  backgroundColor: 'rgba(255,255,255,0.08)',
+                  caretColor: 'white',
+                  opacity: 1,
+                  WebkitTextFillColor: 'white',
+                } as React.CSSProperties}
+                className={`w-20 h-16 text-center text-lg font-extrabold border-2 rounded-xl transition-all ${
                   isValidated
                     ? 'border-blue-500/30 cursor-not-allowed opacity-70'
                     : 'border-purple-500/30 hover:border-purple-500/50 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20'
