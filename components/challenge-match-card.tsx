@@ -24,36 +24,9 @@ interface ChallengeMatchCardProps {
     predicted_away_score: number;
     is_validated: boolean;
     points_earned?: number;
+    is_resolved?: boolean;
   } | null;
   onValidate: (matchId: string, homeScore: number, awayScore: number) => Promise<void>;
-}
-
-function calculateMatchPoints(
-  predictedHome: number,
-  predictedAway: number,
-  actualHome: number,
-  actualAway: number,
-  avgOdds: number
-): number {
-  const exactScore = predictedHome === actualHome && predictedAway === actualAway;
-
-  const predictedOutcome =
-    predictedHome > predictedAway ? 'home' :
-    predictedHome < predictedAway ? 'away' : 'draw';
-
-  const actualOutcome =
-    actualHome > actualAway ? 'home' :
-    actualHome < actualAway ? 'away' : 'draw';
-
-  if (exactScore) {
-    return Math.round(100 * avgOdds) + 150;
-  }
-
-  if (predictedOutcome === actualOutcome) {
-    return Math.round(100 * avgOdds);
-  }
-
-  return 0;
 }
 
 function getMatchStatus(match: any, prediction: any) {
@@ -107,14 +80,7 @@ function getMatchStatus(match: any, prediction: any) {
     };
   }
 
-  const avgOdds = (match.match.odds_a + match.match.odds_b + match.match.odds_draw) / 3;
-  const points = calculateMatchPoints(
-    prediction.predicted_home_score,
-    prediction.predicted_away_score,
-    match.match.score_home ?? 0,
-    match.match.score_away ?? 0,
-    avgOdds
-  );
+  const points = prediction.points_earned ?? 0;
 
   if (points > 0) {
     return {

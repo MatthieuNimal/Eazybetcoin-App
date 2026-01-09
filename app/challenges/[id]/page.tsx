@@ -57,6 +57,8 @@ interface Prediction {
   predicted_away_score: number;
   is_validated: boolean;
   validated_at?: string;
+  points_earned?: number;
+  is_resolved?: boolean;
 }
 
 interface LeaderboardEntry {
@@ -310,6 +312,8 @@ export default function ChallengeDetailPage() {
                     predicted_away_score: pred.predicted_away_score,
                     is_validated: pred.is_validated || false,
                     validated_at: pred.validated_at,
+                    points_earned: pred.points_earned,
+                    is_resolved: pred.is_resolved,
                   };
                 });
                 setPredictions(predMap);
