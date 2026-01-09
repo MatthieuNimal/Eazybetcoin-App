@@ -1,8 +1,12 @@
 # Guide de Configuration Stripe - EazyBet Premium
 
-## Correction du Crash Stripe
+## Corrections Appliquées
 
+### 1. Correction du Crash Stripe
 Le crash "Ajouter produit Stripe" dans le wizard Bolt a été contourné avec une solution robuste et professionnelle.
+
+### 2. Correction du Mode de Paiement
+Le Pass Premium est maintenant configuré en mode "subscription" (abonnement mensuel) au lieu de "payment" (paiement unique). Cela corrige l'erreur : "You specified `payment` mode but passed a recurring price".
 
 ## Ce qui a été corrigé
 
@@ -32,8 +36,10 @@ Les deux Edge Functions ont maintenant des logs complets :
 1. Connectez-vous à votre [Dashboard Stripe](https://dashboard.stripe.com)
 2. Allez dans "Produits" → "Ajouter un produit"
 3. Créez un produit "Pass Premium EazyBet"
-4. Prix : 14,99€ (paiement unique)
+4. Prix : 14,99€ **mensuel** (abonnement récurrent)
 5. Une fois créé, copiez le **Price ID** (commence par `price_`)
+
+**Important** : Le Price ID doit être configuré en mode "récurrent" (subscription) avec une facturation mensuelle.
 
 ### Étape 2 : Configurer le Price ID dans l'admin
 
@@ -79,8 +85,9 @@ Les deux Edge Functions ont maintenant des logs complets :
 - Stripe envoie un événement `checkout.session.completed`
 - L'Edge Function `stripe-webhook` :
   - Vérifie la signature
-  - Enregistre la commande dans `stripe_orders`
-  - Active le statut premium : `profiles.is_premium = true`
+  - Synchronise l'abonnement dans `stripe_subscriptions`
+  - Active le statut premium : `profiles.is_premium = true` (si statut = 'active' ou 'trialing')
+  - Les statuts 'canceled', 'incomplete' ou 'past_due' désactivent le premium
 
 ### 5. Retour sur l'application
 - L'utilisateur est redirigé vers `/profil?payment=success`
@@ -148,13 +155,34 @@ WHERE email = 'votre-email@example.com';
 - `STRIPE_SECRET_KEY` : Clé API Stripe
 - `STRIPE_WEBHOOK_SECRET` : Secret du webhook
 
+## Gestion des Abonnements
+
+### Statuts d'abonnement Stripe
+
+- **active** : Abonnement actif → Premium activé
+- **trialing** : Période d'essai → Premium activé
+- **canceled** : Abonnement annulé → Premium désactivé
+- **incomplete** : Paiement incomplet → Premium désactivé
+- **past_due** : Paiement en retard → Premium désactivé
+
+### Événements webhook importants
+
+En plus de `checkout.session.completed`, vous devriez aussi configurer ces événements :
+- `customer.subscription.updated` : Mise à jour du statut d'abonnement
+- `customer.subscription.deleted` : Annulation d'abonnement
+- `invoice.payment_succeeded` : Renouvellement réussi
+- `invoice.payment_failed` : Échec de paiement
+
+Ces événements permettent de maintenir le statut premium à jour automatiquement.
+
 ## Avantages de cette Solution
 
 1. **Pas de dépendance au wizard Bolt** : Configuration manuelle simple
-2. **Logs détaillés** : Debug facile des problèmes
-3. **Sécurisé** : RLS + validation des webhooks
-4. **Robuste** : Gestion d'erreurs complète
-5. **Production-ready** : Utilisable en production immédiatement
+2. **Mode abonnement** : Paiements récurrents automatiques
+3. **Logs détaillés** : Debug facile des problèmes
+4. **Sécurisé** : RLS + validation des webhooks
+5. **Robuste** : Gestion d'erreurs complète
+6. **Production-ready** : Utilisable en production immédiatement
 
 ## Support
 

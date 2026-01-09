@@ -48,7 +48,7 @@ export function PremiumCheckoutButton({ className, children }: PremiumCheckoutBu
         },
         body: JSON.stringify({
           price_id: priceId,
-          mode: 'payment',
+          mode: 'subscription',
           success_url: `${window.location.origin}/profil?payment=success`,
           cancel_url: `${window.location.origin}/profil?payment=cancelled`,
         }),

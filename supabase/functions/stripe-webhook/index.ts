@@ -233,6 +233,32 @@ async function syncCustomerFromStripe(customerId: string) {
       console.error('Error syncing subscription:', subError);
       throw new Error('Failed to sync subscription in database');
     }
+
+    // Update user premium status based on subscription status
+    const isPremiumActive = ['active', 'trialing'].includes(subscription.status);
+    console.log('[stripe-webhook] Subscription status:', subscription.status, 'Is premium active:', isPremiumActive);
+
+    const { data: customerData, error: customerError } = await supabase
+      .from('stripe_customers')
+      .select('user_id')
+      .eq('customer_id', customerId)
+      .maybeSingle();
+
+    if (customerError || !customerData) {
+      console.error('[stripe-webhook] Error finding user for subscription:', customerError);
+    } else {
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ is_premium: isPremiumActive })
+        .eq('id', customerData.user_id);
+
+      if (updateError) {
+        console.error('[stripe-webhook] Error updating premium status for subscription:', updateError);
+      } else {
+        console.log('[stripe-webhook] Updated premium status to', isPremiumActive, 'for user', customerData.user_id);
+      }
+    }
+
     console.info(`Successfully synced subscription for customer: ${customerId}`);
   } catch (error) {
     console.error(`Failed to sync subscription for customer ${customerId}:`, error);
