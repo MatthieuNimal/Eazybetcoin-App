@@ -2,11 +2,20 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
+const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
+
+console.log('[stripe-checkout] Initializing...');
+console.log('[stripe-checkout] Stripe key exists:', !!stripeSecret);
+console.log('[stripe-checkout] Stripe key prefix:', stripeSecret ? stripeSecret.substring(0, 7) : 'NOT_FOUND');
+
+if (!stripeSecret) {
+  console.error('[stripe-checkout] CRITICAL: STRIPE_SECRET_KEY not configured in secrets!');
+}
+
 const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
-const stripe = new Stripe(stripeSecret, {
+const stripe = new Stripe(stripeSecret!, {
   appInfo: {
-    name: 'Bolt Integration',
+    name: 'EazyBet Premium',
     version: '1.0.0',
   },
 });
@@ -35,15 +44,19 @@ function corsResponse(body: string | object | null, status = 200) {
 
 Deno.serve(async (req) => {
   try {
+    console.log('[stripe-checkout] Request received:', req.method);
+
     if (req.method === 'OPTIONS') {
       return corsResponse({}, 204);
     }
 
     if (req.method !== 'POST') {
+      console.error('[stripe-checkout] Invalid method:', req.method);
       return corsResponse({ error: 'Method not allowed' }, 405);
     }
 
     const { price_id, success_url, cancel_url, mode } = await req.json();
+    console.log('[stripe-checkout] Request params:', { price_id, mode, has_urls: !!success_url && !!cancel_url });
 
     const error = validateParameters(
       { price_id, success_url, cancel_url, mode },
@@ -56,23 +69,35 @@ Deno.serve(async (req) => {
     );
 
     if (error) {
+      console.error('[stripe-checkout] Validation error:', error);
       return corsResponse({ error }, 400);
     }
 
-    const authHeader = req.headers.get('Authorization')!;
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      console.error('[stripe-checkout] Missing Authorization header');
+      return corsResponse({ error: 'Missing Authorization header' }, 401);
+    }
+
     const token = authHeader.replace('Bearer ', '');
+    console.log('[stripe-checkout] Getting user...');
+
     const {
       data: { user },
       error: getUserError,
     } = await supabase.auth.getUser(token);
 
     if (getUserError) {
+      console.error('[stripe-checkout] Auth error:', getUserError);
       return corsResponse({ error: 'Failed to authenticate user' }, 401);
     }
 
     if (!user) {
+      console.error('[stripe-checkout] User not found');
       return corsResponse({ error: 'User not found' }, 404);
     }
+
+    console.log('[stripe-checkout] User authenticated:', user.id);
 
     const { data: customer, error: getCustomerError } = await supabase
       .from('stripe_customers')
@@ -178,26 +203,46 @@ Deno.serve(async (req) => {
     }
 
     // create Checkout Session
-    const session = await stripe.checkout.sessions.create({
-      customer: customerId,
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price: price_id,
-          quantity: 1,
-        },
-      ],
-      mode,
-      success_url,
-      cancel_url,
-    });
+    console.log('[stripe-checkout] Creating Stripe session...');
+    console.log('[stripe-checkout] Price ID:', price_id);
+    console.log('[stripe-checkout] Customer ID:', customerId);
+    console.log('[stripe-checkout] Mode:', mode);
 
-    console.log(`Created checkout session ${session.id} for customer ${customerId}`);
+    try {
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: price_id,
+            quantity: 1,
+          },
+        ],
+        mode,
+        success_url,
+        cancel_url,
+      });
 
-    return corsResponse({ sessionId: session.id, url: session.url });
+      console.log('[stripe-checkout] SUCCESS: Session created:', session.id);
+      console.log('[stripe-checkout] Checkout URL:', session.url);
+
+      return corsResponse({ sessionId: session.id, url: session.url });
+    } catch (stripeError: any) {
+      console.error('[stripe-checkout] Stripe API error:', stripeError.type);
+      console.error('[stripe-checkout] Stripe error message:', stripeError.message);
+      console.error('[stripe-checkout] Stripe error code:', stripeError.code);
+      console.error('[stripe-checkout] Full error:', JSON.stringify(stripeError, null, 2));
+
+      return corsResponse({
+        error: `Stripe error: ${stripeError.message}`,
+        type: stripeError.type,
+        code: stripeError.code
+      }, 400);
+    }
   } catch (error: any) {
-    console.error(`Checkout error: ${error.message}`);
-    return corsResponse({ error: error.message }, 500);
+    console.error('[stripe-checkout] Unexpected error:', error.message);
+    console.error('[stripe-checkout] Error stack:', error.stack);
+    return corsResponse({ error: error.message || 'Une erreur inattendue est survenue' }, 500);
   }
 });
 

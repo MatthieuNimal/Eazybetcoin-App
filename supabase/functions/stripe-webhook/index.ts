@@ -2,11 +2,24 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
-const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
-const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!;
-const stripe = new Stripe(stripeSecret, {
+const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY');
+const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
+
+console.log('[stripe-webhook] Initializing...');
+console.log('[stripe-webhook] Stripe key exists:', !!stripeSecret);
+console.log('[stripe-webhook] Webhook secret exists:', !!stripeWebhookSecret);
+
+if (!stripeSecret) {
+  console.error('[stripe-webhook] CRITICAL: STRIPE_SECRET_KEY not configured!');
+}
+
+if (!stripeWebhookSecret) {
+  console.error('[stripe-webhook] CRITICAL: STRIPE_WEBHOOK_SECRET not configured!');
+}
+
+const stripe = new Stripe(stripeSecret!, {
   appInfo: {
-    name: 'Bolt Integration',
+    name: 'EazyBet Premium',
     version: '1.0.0',
   },
 });
@@ -15,127 +28,154 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPAB
 
 Deno.serve(async (req) => {
   try {
+    console.log('[stripe-webhook] Request received:', req.method);
+
     if (req.method === 'OPTIONS') {
       return new Response(null, { status: 204 });
     }
 
     if (req.method !== 'POST') {
+      console.error('[stripe-webhook] Invalid method:', req.method);
       return new Response('Method not allowed', { status: 405 });
     }
 
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
+      console.error('[stripe-webhook] No signature found in headers');
       return new Response('No signature found', { status: 400 });
     }
 
     const body = await req.text();
+    console.log('[stripe-webhook] Body length:', body.length);
 
     let event: Stripe.Event;
 
     try {
-      event = await stripe.webhooks.constructEventAsync(body, signature, stripeWebhookSecret);
+      event = await stripe.webhooks.constructEventAsync(body, signature, stripeWebhookSecret!);
+      console.log('[stripe-webhook] Event verified:', event.type);
     } catch (error: any) {
-      console.error(`Webhook signature verification failed: ${error.message}`);
+      console.error('[stripe-webhook] Signature verification failed:', error.message);
       return new Response(`Webhook signature verification failed: ${error.message}`, { status: 400 });
     }
 
+    console.log('[stripe-webhook] Processing event:', event.type);
     EdgeRuntime.waitUntil(handleEvent(event));
 
     return Response.json({ received: true });
   } catch (error: any) {
-    console.error('Error processing webhook:', error);
+    console.error('[stripe-webhook] Unexpected error:', error.message);
+    console.error('[stripe-webhook] Error stack:', error.stack);
     return Response.json({ error: error.message }, { status: 500 });
   }
 });
 
 async function handleEvent(event: Stripe.Event) {
+  console.log('[stripe-webhook] handleEvent called for:', event.type);
+
   const stripeData = event?.data?.object ?? {};
 
   if (!stripeData) {
+    console.log('[stripe-webhook] No stripe data in event');
     return;
   }
 
   if (!('customer' in stripeData)) {
+    console.log('[stripe-webhook] No customer in stripe data');
     return;
   }
 
   if (event.type === 'payment_intent.succeeded' && event.data.object.invoice === null) {
+    console.log('[stripe-webhook] Ignoring payment_intent.succeeded without invoice');
     return;
   }
 
   const { customer: customerId } = stripeData;
 
   if (!customerId || typeof customerId !== 'string') {
-    console.error(`No customer received on event: ${JSON.stringify(event)}`);
-  } else {
-    let isSubscription = true;
+    console.error('[stripe-webhook] No valid customer ID:', JSON.stringify(event));
+    return;
+  }
 
-    if (event.type === 'checkout.session.completed') {
-      const { mode } = stripeData as Stripe.Checkout.Session;
+  console.log('[stripe-webhook] Processing for customer:', customerId);
 
-      isSubscription = mode === 'subscription';
+  let isSubscription = true;
 
-      console.info(`Processing ${isSubscription ? 'subscription' : 'one-time payment'} checkout session`);
-    }
+  if (event.type === 'checkout.session.completed') {
+    const { mode } = stripeData as Stripe.Checkout.Session;
+    isSubscription = mode === 'subscription';
+    console.log('[stripe-webhook] Checkout session type:', mode);
+  }
 
-    const { mode, payment_status } = stripeData as Stripe.Checkout.Session;
+  const { mode, payment_status } = stripeData as Stripe.Checkout.Session;
 
-    if (isSubscription) {
-      console.info(`Starting subscription sync for customer: ${customerId}`);
-      await syncCustomerFromStripe(customerId);
-    } else if (mode === 'payment' && payment_status === 'paid') {
-      try {
-        const {
-          id: checkout_session_id,
-          payment_intent,
-          amount_subtotal,
-          amount_total,
-          currency,
-        } = stripeData as Stripe.Checkout.Session;
+  if (isSubscription) {
+    console.log('[stripe-webhook] Processing subscription for customer:', customerId);
+    await syncCustomerFromStripe(customerId);
+  } else if (mode === 'payment' && payment_status === 'paid') {
+    console.log('[stripe-webhook] Processing one-time payment for customer:', customerId);
 
-        const { error: orderError } = await supabase.from('stripe_orders').insert({
-          checkout_session_id,
-          payment_intent_id: payment_intent,
-          customer_id: customerId,
-          amount_subtotal,
-          amount_total,
-          currency,
-          payment_status,
-          status: 'completed',
-        });
+    try {
+      const {
+        id: checkout_session_id,
+        payment_intent,
+        amount_subtotal,
+        amount_total,
+        currency,
+      } = stripeData as Stripe.Checkout.Session;
 
-        if (orderError) {
-          console.error('Error inserting order:', orderError);
-          return;
-        }
+      console.log('[stripe-webhook] Inserting order:', checkout_session_id);
 
-        const { data: customerData, error: customerError } = await supabase
-          .from('stripe_customers')
-          .select('user_id')
-          .eq('customer_id', customerId)
-          .maybeSingle();
+      const { error: orderError } = await supabase.from('stripe_orders').insert({
+        checkout_session_id,
+        payment_intent_id: payment_intent,
+        customer_id: customerId,
+        amount_subtotal,
+        amount_total,
+        currency,
+        payment_status,
+        status: 'completed',
+      });
 
-        if (customerError || !customerData) {
-          console.error('Error finding user for customer:', customerError);
-        } else {
-          const { error: updateError } = await supabase
-            .from('profiles')
-            .update({ is_premium: true })
-            .eq('id', customerData.user_id);
-
-          if (updateError) {
-            console.error('Error updating premium status:', updateError);
-          } else {
-            console.info(`User ${customerData.user_id} is now premium`);
-          }
-        }
-
-        console.info(`Successfully processed one-time payment for session: ${checkout_session_id}`);
-      } catch (error) {
-        console.error('Error processing one-time payment:', error);
+      if (orderError) {
+        console.error('[stripe-webhook] Error inserting order:', orderError);
+        return;
       }
+
+      console.log('[stripe-webhook] Order inserted, finding user...');
+
+      const { data: customerData, error: customerError } = await supabase
+        .from('stripe_customers')
+        .select('user_id')
+        .eq('customer_id', customerId)
+        .maybeSingle();
+
+      if (customerError || !customerData) {
+        console.error('[stripe-webhook] Error finding user for customer:', customerError);
+        return;
+      }
+
+      console.log('[stripe-webhook] Found user:', customerData.user_id);
+      console.log('[stripe-webhook] Updating premium status...');
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ is_premium: true })
+        .eq('id', customerData.user_id);
+
+      if (updateError) {
+        console.error('[stripe-webhook] Error updating premium status:', updateError);
+      } else {
+        console.log('[stripe-webhook] SUCCESS: User', customerData.user_id, 'is now premium!');
+      }
+
+      console.log('[stripe-webhook] Successfully processed one-time payment for session:', checkout_session_id);
+    } catch (error: any) {
+      console.error('[stripe-webhook] Error processing one-time payment:', error.message);
+      console.error('[stripe-webhook] Error stack:', error.stack);
     }
+  } else {
+    console.log('[stripe-webhook] Event not processed. Mode:', mode, 'Payment status:', payment_status);
   }
 }
 
