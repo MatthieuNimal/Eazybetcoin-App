@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase-client';
-import { Trophy, TrendingUp, Calendar, LogOut, Settings, ExternalLink, Award, UserPlus, Edit, Key, Shield, HelpCircle, ChevronDown } from 'lucide-react';
+import { Trophy, TrendingUp, Calendar, LogOut, Settings, ExternalLink, Award, UserPlus, Edit, Key, Shield, HelpCircle, ChevronDown, Crown, Check, X } from 'lucide-react';
 import { FriendsModal } from '@/components/friends-modal';
+import { PremiumCheckoutButton } from '@/components/premium-checkout-button';
 
 interface Achievement {
   id: string;
@@ -31,8 +32,29 @@ export default function ProfilPage() {
   const [rankLoading, setRankLoading] = useState(true);
   const [friendsModalOpen, setFriendsModalOpen] = useState(false);
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
   const { profile, signOut, refreshProfile } = useAuth();
   const router = useRouter();
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const payment = urlParams.get('payment');
+
+    if (payment === 'success') {
+      setPaymentStatus('success');
+      refreshProfile();
+      setTimeout(() => {
+        setPaymentStatus(null);
+        router.replace('/profil');
+      }, 5000);
+    } else if (payment === 'cancelled') {
+      setPaymentStatus('cancelled');
+      setTimeout(() => {
+        setPaymentStatus(null);
+        router.replace('/profil');
+      }, 5000);
+    }
+  }, []);
 
   useEffect(() => {
     loadAchievements();
@@ -160,6 +182,30 @@ export default function ProfilPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4">
+      {paymentStatus === 'success' && (
+        <div className="mb-6 bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-2 border-green-500 rounded-xl p-4 animate-pulse">
+          <div className="flex items-center gap-3">
+            <Check className="w-6 h-6 text-green-400" />
+            <div>
+              <h3 className="text-white font-bold">Paiement réussi !</h3>
+              <p className="text-white/70 text-sm">Votre compte est maintenant Premium. Profitez de tous les avantages !</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {paymentStatus === 'cancelled' && (
+        <div className="mb-6 bg-gradient-to-r from-orange-500/20 to-red-500/20 border-2 border-orange-500 rounded-xl p-4">
+          <div className="flex items-center gap-3">
+            <X className="w-6 h-6 text-orange-400" />
+            <div>
+              <h3 className="text-white font-bold">Paiement annulé</h3>
+              <p className="text-white/70 text-sm">Votre paiement a été annulé. Vous pouvez réessayer à tout moment.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
           <div className="bg-gradient-to-br from-[#1C2128] to-[#161B22] border border-[#30363D] rounded-2xl p-6 mb-6 card-shadow">
             <div className="flex items-center gap-4 mb-4">
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#C1322B] to-[#A02822] flex items-center justify-center text-white text-3xl font-bold">
@@ -286,6 +332,66 @@ export default function ProfilPage() {
             <UserPlus className="w-5 h-5" />
             + Amis & Parrainage
           </button>
+
+          {profile.is_premium ? (
+            <div className="mb-6 bg-gradient-to-r from-yellow-500/10 via-yellow-600/10 to-orange-500/10 border-2 border-yellow-500/30 rounded-2xl p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center">
+                    <Crown className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-white flex items-center gap-2">
+                      Pass Premium
+                      <Check className="w-5 h-5 text-green-400" />
+                    </h3>
+                    <p className="text-white/70 text-sm">Compte premium actif</p>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center gap-2 text-sm text-white/80">
+                  <Check className="w-4 h-4 text-green-400" />
+                  <span>Accès aux challenges hebdomadaires</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-white/80">
+                  <Check className="w-4 h-4 text-green-400" />
+                  <span>Bonus de gains exclusifs</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-white/80">
+                  <Check className="w-4 h-4 text-green-400" />
+                  <span>Fonctionnalités premium à venir</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-6 bg-gradient-to-br from-[#1C2128] to-[#161B22] border border-yellow-500/20 rounded-2xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-500/20 to-orange-500/20 flex items-center justify-center">
+                  <Crown className="w-6 h-6 text-yellow-500" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white">Pass Premium</h3>
+                  <p className="text-white/70 text-sm">Débloquez tous les avantages</p>
+                </div>
+              </div>
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <Check className="w-4 h-4 text-yellow-500" />
+                  <span>Accès aux challenges hebdomadaires</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <Check className="w-4 h-4 text-yellow-500" />
+                  <span>Bonus de gains exclusifs</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <Check className="w-4 h-4 text-yellow-500" />
+                  <span>Et bien plus à venir...</span>
+                </div>
+              </div>
+              <PremiumCheckoutButton />
+            </div>
+          )}
 
           <h3 className="text-xl font-bold text-white mb-4">Statistiques</h3>
 
