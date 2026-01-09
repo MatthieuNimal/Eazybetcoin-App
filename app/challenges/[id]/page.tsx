@@ -130,18 +130,27 @@ export default function ChallengeDetailPage() {
 
   const fetchChallengeData = async () => {
     try {
+      console.log('[Challenge Detail] Fetching data for challenge:', challengeId);
       const { supabase } = await import('@/lib/supabase-client');
 
-      const { data: challengeData } = await supabase
+      const { data: challengeData, error: challengeError } = await supabase
         .from('challenges')
         .select('*')
         .eq('id', challengeId)
         .maybeSingle();
 
-      if (challengeData) {
-        setChallenge(challengeData);
+      if (challengeError) {
+        console.error('[Challenge Detail] Error fetching challenge:', challengeError);
       }
 
+      if (challengeData) {
+        console.log('[Challenge Detail] Challenge found:', challengeData.name);
+        setChallenge(challengeData);
+      } else {
+        console.warn('[Challenge Detail] No challenge found with ID:', challengeId);
+      }
+
+      console.log('[Challenge Detail] Fetching challenge matches...');
       const { data: challengeMatches, error: matchesError } = await supabase
         .from('challenge_matches')
         .select(`
@@ -165,9 +174,14 @@ export default function ChallengeDetailPage() {
         .eq('challenge_id', challengeId)
         .order('order_position', { ascending: true });
 
-      console.log('[Challenge Detail] Fetched matches:', challengeMatches?.length || 0, 'matches');
-      console.log('[Challenge Detail] Matches error:', matchesError);
-      console.log('[Challenge Detail] First match:', challengeMatches?.[0]);
+      if (matchesError) {
+        console.error('[Challenge Detail] Error fetching matches:', matchesError);
+      } else {
+        console.log('[Challenge Detail] Fetched matches:', challengeMatches?.length || 0, 'matches');
+        if (challengeMatches && challengeMatches.length > 0) {
+          console.log('[Challenge Detail] First match:', challengeMatches[0]);
+        }
+      }
 
       if (challengeMatches) {
         setMatches(challengeMatches);

@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { getWeeklyChallenge } from '@/lib/challenges/weeklyChallenge';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   try {

@@ -57,20 +57,68 @@ export default function ChallengesPage() {
 
   const fetchActiveChallenge = async () => {
     try {
-      const response = await fetch('/api/challenges/weekly');
+      console.log('[Challenges Page] Fetching active challenge...');
+      const response = await fetch('/api/challenges/weekly', {
+        cache: 'no-store',
+      });
+
+      console.log('[Challenges Page] Response status:', response.status);
+
       if (response.ok) {
         const data = await response.json();
+        console.log('[Challenges Page] Data received:', data);
         setActiveChallenge(data.challenge);
         setDebugInfo(data.debug);
         setApiStatus(data.debug?.api_status || null);
       } else {
-        const errorData = await response.json();
-        setDebugInfo(errorData.debug);
-        setApiStatus(errorData.debug?.api_status || 'ERROR');
+        console.error('[Challenges Page] Response not ok:', response.status);
+        try {
+          const errorData = await response.json();
+          console.error('[Challenges Page] Error data:', errorData);
+          setDebugInfo(errorData.debug);
+          setApiStatus(errorData.debug?.api_status || 'ERROR');
+        } catch (jsonError) {
+          console.error('[Challenges Page] Failed to parse error response:', jsonError);
+          setApiStatus('ERROR');
+          setDebugInfo({
+            api_status: 'ERROR',
+            week_start: '',
+            week_end: '',
+            leagues_selected: [],
+            odds_api_request_count: 0,
+            matches_found_count: 0,
+            challenge_created: false,
+            last_error_message: `Server error: ${response.status} ${response.statusText}`,
+            response_time_ms: 0,
+            challenge_found: false,
+            challenge_id: null,
+            challenge_matches_count: 0,
+            api_called: false,
+            matches_from_api: 0,
+            matches_linked_to_challenge: 0,
+          });
+        }
       }
-    } catch (error) {
-      console.error('Error fetching active challenge:', error);
+    } catch (error: any) {
+      console.error('[Challenges Page] Fetch error:', error);
       setApiStatus('ERROR');
+      setDebugInfo({
+        api_status: 'ERROR',
+        week_start: '',
+        week_end: '',
+        leagues_selected: [],
+        odds_api_request_count: 0,
+        matches_found_count: 0,
+        challenge_created: false,
+        last_error_message: `Network error: ${error.message || 'Failed to connect to server'}`,
+        response_time_ms: 0,
+        challenge_found: false,
+        challenge_id: null,
+        challenge_matches_count: 0,
+        api_called: false,
+        matches_from_api: 0,
+        matches_linked_to_challenge: 0,
+      });
     } finally {
       setLoading(false);
     }

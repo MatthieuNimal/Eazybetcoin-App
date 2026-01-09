@@ -49,6 +49,8 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
     debugInfo.week_start = weekDates.start;
     debugInfo.week_end = weekDates.end;
 
+    console.log(`[Weekly Challenge] Looking for challenge between ${weekDates.start} and ${weekDates.end}`);
+
     const { data: existingChallenges, error: checkError } = await supabase
       .from('challenges')
       .select('*, challenge_matches(count)')
@@ -59,10 +61,13 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       .order('created_at', { ascending: false });
 
     if (checkError) {
+      console.error('[Weekly Challenge] Database error checking for challenges:', checkError);
       debugInfo.last_error_message = `Database error: ${checkError.message}`;
       debugInfo.response_time_ms = Date.now() - startTime;
       return { challenge: null, debug: debugInfo };
     }
+
+    console.log(`[Weekly Challenge] Found ${existingChallenges?.length || 0} existing challenges`);
 
     if (existingChallenges && existingChallenges.length > 0) {
       const existingChallenge = existingChallenges[0];
@@ -71,6 +76,8 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       debugInfo.challenge_found = true;
       debugInfo.challenge_id = existingChallenge.id;
       debugInfo.challenge_matches_count = matchesCount;
+
+      console.log(`[Weekly Challenge] Found existing challenge ${existingChallenge.id} with ${matchesCount} matches`);
 
       if (matchesCount > 0) {
         const { data: gridsCount } = await supabase
@@ -93,7 +100,39 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
           message: 'Challenge existant avec matchs figés',
         };
       } else {
-        debugInfo.last_error_message = 'BUG: Challenge exists but has no matches linked. This should never happen.';
+        console.error(`[Weekly Challenge] Challenge ${existingChallenge.id} exists but has no matches. Attempting to load from DB...`);
+
+        const { data: directMatches, error: directError } = await supabase
+          .from('challenge_matches')
+          .select('id', { count: 'exact' })
+          .eq('challenge_id', existingChallenge.id);
+
+        if (!directError && directMatches && directMatches.length > 0) {
+          console.log(`[Weekly Challenge] Found ${directMatches.length} matches via direct query`);
+
+          const { data: gridsCount } = await supabase
+            .from('challenge_grids')
+            .select('id', { count: 'exact' })
+            .eq('challenge_id', existingChallenge.id);
+
+          debugInfo.api_status = 'OK';
+          debugInfo.matches_found_count = directMatches.length;
+          debugInfo.challenge_matches_count = directMatches.length;
+          debugInfo.challenge_created = true;
+          debugInfo.response_time_ms = Date.now() - startTime;
+
+          return {
+            challenge: {
+              ...existingChallenge,
+              matches_count: directMatches.length,
+              participants_count: gridsCount?.length || 0,
+            },
+            debug: debugInfo,
+            message: 'Challenge existant avec matchs récupérés',
+          };
+        }
+
+        debugInfo.last_error_message = 'Challenge exists but has no matches linked. This should never happen.';
         debugInfo.response_time_ms = Date.now() - startTime;
         return { challenge: null, debug: debugInfo };
       }
@@ -191,7 +230,8 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       debug: debugInfo,
     };
   } catch (error: any) {
-    debugInfo.last_error_message = error.message;
+    console.error('[Weekly Challenge] Fatal error:', error);
+    debugInfo.last_error_message = `Fatal error: ${error.message || 'Unknown error'}`;
     debugInfo.response_time_ms = Date.now() - startTime;
     return { challenge: null, debug: debugInfo };
   }
@@ -211,9 +251,20 @@ async function fetchMatchesFromAPI(
 
       const url = `https://api.the-odds-api.com/v4/sports/${league}/odds/?regions=eu&markets=h2h&apiKey=${apiKey}`;
 
-      const response = await fetch(url);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
+        console.warn(`[Challenge API] Failed to fetch ${league}: ${response.status}`);
         continue;
       }
 
@@ -261,11 +312,16 @@ async function fetchMatchesFromAPI(
           });
         }
       }
-    } catch (leagueError) {
+    } catch (leagueError: any) {
+      console.warn(`[Challenge API] Error fetching league ${league}:`, leagueError.message);
+      if (leagueError.name === 'AbortError') {
+        console.warn(`[Challenge API] Request to ${league} timed out`);
+      }
       continue;
     }
   }
 
+  console.log(`[Challenge API] Total matches fetched from API: ${allMatches.length}`);
   return allMatches;
 }
 
