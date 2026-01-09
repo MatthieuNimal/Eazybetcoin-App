@@ -295,7 +295,18 @@ export default function ChallengeDetailPage() {
     try {
       const { supabase } = await import('@/lib/supabase-client');
 
-      await supabase
+      // Check if match has started
+      const challengeMatch = matches.find(m => m.id === matchId);
+      if (challengeMatch) {
+        const kickoff = new Date(challengeMatch.match.match_date);
+        const now = new Date();
+        if (now >= kickoff) {
+          alert('Pronostic fermé : le match a déjà commencé');
+          return;
+        }
+      }
+
+      const { error } = await supabase
         .from('challenge_predictions')
         .upsert({
           grid_id: userGrid.id,
@@ -305,6 +316,12 @@ export default function ChallengeDetailPage() {
           is_validated: true,
           validated_at: new Date().toISOString(),
         });
+
+      if (error) {
+        console.error('Error validating match:', error);
+        alert(error.message || 'Erreur lors de la validation du pronostic');
+        return;
+      }
 
       setPredictions((prev) => ({
         ...prev,

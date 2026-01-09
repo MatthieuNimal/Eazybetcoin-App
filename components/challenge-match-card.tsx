@@ -62,6 +62,18 @@ function getMatchStatus(match: any, prediction: any) {
   const hasStarted = now >= kickoff;
   const isFinished = match.match.status === 'finished';
 
+  // Match expired: started without prediction
+  if (!prediction?.is_validated && hasStarted) {
+    return {
+      label: 'EXPIRÉ',
+      icon: X,
+      color: 'text-red-400',
+      bgColor: 'bg-gradient-to-r from-red-500/10 to-orange-500/10',
+      borderColor: 'border-red-500/30',
+      type: 'expired'
+    };
+  }
+
   if (!prediction?.is_validated) {
     return {
       label: 'En attente',
@@ -134,6 +146,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
 
   const isValidated = prediction?.is_validated || false;
   const status = getMatchStatus(match, prediction);
+  const isExpired = status.type === 'expired';
 
   const handleValidate = async () => {
     setIsValidating(true);
@@ -238,7 +251,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 max="99"
                 value={homeScore}
                 onChange={(e) => setHomeScore(parseInt(e.target.value) || 0)}
-                disabled={isValidated}
+                disabled={isValidated || isExpired}
                 style={{
                   color: 'white',
                   backgroundColor: 'rgba(255,255,255,0.08)',
@@ -249,6 +262,8 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 className={`w-20 h-16 text-center text-lg font-extrabold border-2 rounded-xl transition-all ${
                   isValidated
                     ? 'border-blue-500/30 cursor-not-allowed opacity-70'
+                    : isExpired
+                    ? 'border-red-500/30 cursor-not-allowed opacity-50'
                     : 'border-purple-500/30 hover:border-purple-500/50 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20'
                 }`}
               />
@@ -259,7 +274,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 max="99"
                 value={awayScore}
                 onChange={(e) => setAwayScore(parseInt(e.target.value) || 0)}
-                disabled={isValidated}
+                disabled={isValidated || isExpired}
                 style={{
                   color: 'white',
                   backgroundColor: 'rgba(255,255,255,0.08)',
@@ -270,6 +285,8 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
                 className={`w-20 h-16 text-center text-lg font-extrabold border-2 rounded-xl transition-all ${
                   isValidated
                     ? 'border-blue-500/30 cursor-not-allowed opacity-70'
+                    : isExpired
+                    ? 'border-red-500/30 cursor-not-allowed opacity-50'
                     : 'border-purple-500/30 hover:border-purple-500/50 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20'
                 }`}
               />
@@ -292,7 +309,7 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
           )}
         </div>
 
-        {!isValidated && (
+        {!isValidated && !isExpired && (
           <button
             onClick={handleValidate}
             disabled={isValidating}
@@ -302,6 +319,17 @@ export function ChallengeMatchCard({ match, prediction, onValidate }: ChallengeM
             <Check size={20} className="relative" />
             <span className="relative">{isValidating ? 'Validation...' : 'Valider le match'}</span>
           </button>
+        )}
+
+        {isExpired && (
+          <div className="mt-5 p-4 bg-gradient-to-r from-red-500/10 to-orange-500/10 border border-red-500/30 rounded-xl">
+            <div className="flex items-center justify-center gap-2">
+              <X size={20} className="text-red-400" />
+              <span className="text-red-400 font-bold text-sm">
+                Match expiré : tu n'as pas pronostiqué avant le début
+              </span>
+            </div>
+          </div>
         )}
 
         {status.type === 'won' && status.points && (
