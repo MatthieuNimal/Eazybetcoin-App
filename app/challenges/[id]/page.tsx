@@ -493,17 +493,22 @@ export default function ChallengeDetailPage() {
             hasEntered={hasEntered}
             onEnter={handleEnterChallenge}
             isEntering={isEntering}
+            isPremium={profile?.is_premium || false}
           />
         )}
 
         {activeTab === 'matches' && (
           <>
-            {!hasEntered ? (
+            {!hasEntered || !profile?.is_premium ? (
               <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-8 text-center">
                 <Lock size={48} className="mx-auto mb-4 text-amber-500" />
-                <h3 className="text-xl font-bold text-white mb-2">Challenge verrouillé</h3>
+                <h3 className="text-xl font-bold text-white mb-2">
+                  {!profile?.is_premium ? 'Pass Premium Requis' : 'Challenge verrouillé'}
+                </h3>
                 <p className="text-white/70 text-sm mb-6">
-                  Vous devez entrer dans le challenge pour accéder aux matchs et faire vos pronos.
+                  {!profile?.is_premium
+                    ? 'Les Challenges sont réservés aux membres Premium. Débloquez l\'accès pour participer.'
+                    : 'Vous devez entrer dans le challenge pour accéder aux matchs et faire vos pronos.'}
                 </p>
                 <button
                   onClick={() => setActiveTab('info')}
@@ -535,21 +540,27 @@ export default function ChallengeDetailPage() {
 
         {activeTab === 'leaderboard' && (
           <>
-            {!hasEntered ? (
+            {!hasEntered || !profile?.is_premium ? (
               <div className="relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-red-500/5 rounded-3xl blur-xl" />
                 <div className="relative glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-3xl p-8 text-center">
                   <Lock size={48} className="mx-auto mb-4 text-amber-400" />
-                  <h3 className="text-xl font-bold text-white mb-2">Classement Verrouillé</h3>
+                  <h3 className="text-xl font-bold text-white mb-2">
+                    {!profile?.is_premium ? 'Pass Premium Requis' : 'Classement Verrouillé'}
+                  </h3>
                   <p className="text-white/70 text-sm mb-6 leading-relaxed">
-                    Entre dans le challenge pour apparaître au classement et commencer à gagner des points
+                    {!profile?.is_premium
+                      ? 'Les Challenges sont réservés aux membres Premium. Débloquez l\'accès pour voir le classement et participer.'
+                      : 'Entre dans le challenge pour apparaître au classement et commencer à gagner des points'}
                   </p>
                   <button
                     onClick={() => setActiveTab('info')}
                     className="px-8 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 group relative overflow-hidden"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                    <span className="relative">Voir les infos et entrer</span>
+                    <span className="relative">
+                      {!profile?.is_premium ? 'Passer Premium' : 'Voir les infos et entrer'}
+                    </span>
                   </button>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Trophy, Calendar, Target, Award, Lock, X, Crown, Flame, Zap, Star, TrendingUp } from 'lucide-react';
+import { Trophy, Calendar, Target, Award, Lock, X, Crown, Flame, Zap, Star, TrendingUp, AlertCircle } from 'lucide-react';
+import { PremiumCheckoutButton } from './premium-checkout-button';
 
 interface ChallengeInfoTabProps {
   challenge: {
@@ -15,9 +16,10 @@ interface ChallengeInfoTabProps {
   hasEntered: boolean;
   onEnter: () => Promise<void>;
   isEntering: boolean;
+  isPremium: boolean;
 }
 
-export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }: ChallengeInfoTabProps) {
+export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, isPremium }: ChallengeInfoTabProps) {
   const startDate = new Date(challenge.start_date);
   const endDate = new Date(challenge.end_date);
 
@@ -72,7 +74,7 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
               </div>
             </div>
 
-            {!hasEntered && (
+            {!hasEntered && isPremium && (
               <button
                 onClick={onEnter}
                 disabled={isEntering}
@@ -82,6 +84,44 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
                 <Zap size={24} className="relative" />
                 <span className="relative">{isEntering ? 'Entrée en cours...' : 'ENTRER DANS LE CHALLENGE'}</span>
               </button>
+            )}
+
+            {!hasEntered && !isPremium && (
+              <div className="space-y-4">
+                <div className="p-6 bg-gradient-to-br from-red-500/10 via-orange-500/10 to-amber-500/10 border-2 border-red-500/30 rounded-2xl">
+                  <div className="flex items-start gap-4 mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                      <Lock size={24} className="text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                        <Crown size={20} className="text-amber-400" />
+                        Pass Premium Requis
+                      </h3>
+                      <p className="text-white/80 text-sm leading-relaxed">
+                        Les Challenges sont réservés aux membres Premium. Débloquez l'accès pour participer aux compétitions d'élite et gagner de vraies récompenses.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-white/70">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <span>Accès aux challenges hebdomadaires</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-white/70">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <span>Compétition avec classement en direct</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-white/70">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      <span>Récompenses réelles en euros</span>
+                    </div>
+                  </div>
+
+                  <PremiumCheckoutButton />
+                </div>
+              </div>
             )}
 
             {hasEntered && (
@@ -96,7 +136,7 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
               </div>
             )}
 
-            {!hasEntered && (
+            {!hasEntered && isPremium && (
               <p className="text-center text-white/50 text-xs mt-4">
                 Entre dans le challenge pour apparaître au classement et participer
               </p>
