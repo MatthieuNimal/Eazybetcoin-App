@@ -1,6 +1,7 @@
 'use client';
 
-import { Trophy, Calendar, Target, Award, Lock, X, Crown, Flame, Zap, Star, TrendingUp } from 'lucide-react';
+import { Trophy, Calendar, Target, Award, Lock, X, Crown, Flame, Zap, Star, TrendingUp, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 
 interface ChallengeInfoTabProps {
   challenge: {
@@ -15,11 +16,21 @@ interface ChallengeInfoTabProps {
   hasEntered: boolean;
   onEnter: () => Promise<void>;
   isEntering: boolean;
+  isPremium: boolean;
+  onPremiumRequired: () => void;
 }
 
-export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }: ChallengeInfoTabProps) {
+export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, isPremium, onPremiumRequired }: ChallengeInfoTabProps) {
   const startDate = new Date(challenge.start_date);
   const endDate = new Date(challenge.end_date);
+
+  const handleEnterClick = () => {
+    if (!isPremium) {
+      onPremiumRequired();
+      return;
+    }
+    onEnter();
+  };
 
   const formatDate = (date: Date) => {
     return date.toLocaleDateString('fr-FR', {
@@ -73,15 +84,43 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
             </div>
 
             {!hasEntered && (
-              <button
-                onClick={onEnter}
-                disabled={isEntering}
-                className="w-full py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                <Zap size={24} className="relative" />
-                <span className="relative">{isEntering ? 'Entrée en cours...' : 'ENTRER DANS LE CHALLENGE'}</span>
-              </button>
+              <>
+                <button
+                  onClick={handleEnterClick}
+                  disabled={isEntering}
+                  className={`w-full py-5 text-white font-bold text-lg rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden ${
+                    isPremium
+                      ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:shadow-2xl hover:shadow-amber-500/30'
+                      : 'bg-gradient-to-r from-gray-600 via-gray-700 to-gray-600 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                  {isPremium ? (
+                    <>
+                      <Zap size={24} className="relative" />
+                      <span className="relative">{isEntering ? 'Entrée en cours...' : 'ENTRER DANS LE CHALLENGE'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={24} className="relative" />
+                      <span className="relative">PREMIUM REQUIS</span>
+                    </>
+                  )}
+                </button>
+                {!isPremium && (
+                  <div className="mt-4 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl">
+                    <div className="flex items-start gap-3">
+                      <Sparkles className="text-amber-400 flex-shrink-0 mt-0.5" size={20} />
+                      <div>
+                        <div className="text-amber-400 font-bold mb-1">Passez Premium</div>
+                        <div className="text-white/70 text-sm leading-relaxed">
+                          Les challenges sont réservés aux membres Premium. Débloquez l'accès aux challenges hebdomadaires et gagnez des récompenses exclusives.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {hasEntered && (
