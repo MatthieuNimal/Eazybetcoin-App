@@ -77,6 +77,7 @@ export interface Profile {
   has_seen_tutorial: boolean;
   referrer_id: string | null;
   is_premium: boolean;
+  premium_until: string | null;
   created_at: string;
   updated_at: string;
 }

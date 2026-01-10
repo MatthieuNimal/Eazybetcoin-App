@@ -345,7 +345,11 @@ export default function ProfilPage() {
                       Pass Premium
                       <Check className="w-5 h-5 text-green-400" />
                     </h3>
-                    <p className="text-white/70 text-sm">Compte premium actif</p>
+                    <p className="text-white/70 text-sm">
+                      {profile.premium_until
+                        ? `Actif jusqu'au ${new Date(profile.premium_until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                        : 'Compte premium actif'}
+                    </p>
                   </div>
                 </div>
               </div>

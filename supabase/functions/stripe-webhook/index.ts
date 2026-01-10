@@ -80,6 +80,24 @@ async function handleEvent(event: Stripe.Event) {
     return;
   }
 
+  // Handle subscription-specific events
+  if (event.type === 'customer.subscription.updated' ||
+      event.type === 'customer.subscription.deleted' ||
+      event.type === 'customer.subscription.created') {
+    const subscription = stripeData as Stripe.Subscription;
+    console.log('[stripe-webhook] Processing subscription event:', event.type, 'Status:', subscription.status);
+    await syncCustomerFromStripe(subscription.customer as string);
+    return;
+  }
+
+  // Handle invoice payment failures
+  if (event.type === 'invoice.payment_failed') {
+    const invoice = stripeData as Stripe.Invoice;
+    console.log('[stripe-webhook] Payment failed for customer:', invoice.customer);
+    await syncCustomerFromStripe(invoice.customer as string);
+    return;
+  }
+
   if (!('customer' in stripeData)) {
     console.log('[stripe-webhook] No customer in stripe data');
     return;
@@ -156,17 +174,24 @@ async function handleEvent(event: Stripe.Event) {
       }
 
       console.log('[stripe-webhook] Found user:', customerData.user_id);
-      console.log('[stripe-webhook] Updating premium status...');
+      console.log('[stripe-webhook] Updating premium status with 30-day expiration...');
+
+      // Calculate premium expiration: 30 days from now
+      const premiumUntil = new Date();
+      premiumUntil.setDate(premiumUntil.getDate() + 30);
 
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ is_premium: true })
+        .update({
+          is_premium: true,
+          premium_until: premiumUntil.toISOString()
+        })
         .eq('id', customerData.user_id);
 
       if (updateError) {
         console.error('[stripe-webhook] Error updating premium status:', updateError);
       } else {
-        console.log('[stripe-webhook] SUCCESS: User', customerData.user_id, 'is now premium!');
+        console.log('[stripe-webhook] SUCCESS: User', customerData.user_id, 'is now premium until', premiumUntil.toISOString());
       }
 
       console.log('[stripe-webhook] Successfully processed one-time payment for session:', checkout_session_id);
@@ -189,7 +214,7 @@ async function syncCustomerFromStripe(customerId: string) {
     });
 
     if (subscriptions.data.length === 0) {
-      console.info(`No active subscriptions found for customer: ${customerId}`);
+      console.info(`No subscriptions found for customer: ${customerId}`);
       const { error: noSubError } = await supabase.from('stripe_subscriptions').upsert(
         {
           customer_id: customerId,
@@ -204,6 +229,23 @@ async function syncCustomerFromStripe(customerId: string) {
         console.error('Error updating subscription status:', noSubError);
         throw new Error('Failed to update subscription status in database');
       }
+
+      // No subscription = remove premium
+      const { data: customerData } = await supabase
+        .from('stripe_customers')
+        .select('user_id')
+        .eq('customer_id', customerId)
+        .maybeSingle();
+
+      if (customerData) {
+        await supabase
+          .from('profiles')
+          .update({ is_premium: false })
+          .eq('id', customerData.user_id);
+        console.log('[stripe-webhook] Removed premium for user (no subscription):', customerData.user_id);
+      }
+
+      return;
     }
 
     const subscription = subscriptions.data[0];
@@ -247,15 +289,24 @@ async function syncCustomerFromStripe(customerId: string) {
     if (customerError || !customerData) {
       console.error('[stripe-webhook] Error finding user for subscription:', customerError);
     } else {
+      // Calculate premium expiration based on subscription period
+      let premiumUntil = null;
+      if (isPremiumActive && subscription.current_period_end) {
+        premiumUntil = new Date(subscription.current_period_end * 1000).toISOString();
+      }
+
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ is_premium: isPremiumActive })
+        .update({
+          is_premium: isPremiumActive,
+          premium_until: premiumUntil
+        })
         .eq('id', customerData.user_id);
 
       if (updateError) {
         console.error('[stripe-webhook] Error updating premium status for subscription:', updateError);
       } else {
-        console.log('[stripe-webhook] Updated premium status to', isPremiumActive, 'for user', customerData.user_id);
+        console.log('[stripe-webhook] Updated premium status to', isPremiumActive, 'until', premiumUntil, 'for user', customerData.user_id);
       }
     }
 
