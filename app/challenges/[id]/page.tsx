@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Trophy, Info, Users, Calendar, Lock, RefreshCw, Radio, Crown, X, Star, Zap } from 'lucide-react';
+import { ArrowLeft, Trophy, Info, Users, Calendar, Lock, RefreshCw, Radio } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { ChallengeCountdown } from '@/components/challenge-countdown';
 import { ChallengeMatchCard } from '@/components/challenge-match-card';
@@ -89,8 +89,6 @@ export default function ChallengeDetailPage() {
   const [isEntering, setIsEntering] = useState(false);
   const [isRefreshingLeaderboard, setIsRefreshingLeaderboard] = useState(false);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
-  const [isPremium, setIsPremium] = useState(false);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
   const realtimeChannelRef = useRef<any>(null);
 
   const fetchLeaderboard = useCallback(async () => {
@@ -121,24 +119,8 @@ export default function ChallengeDetailPage() {
       return;
     }
 
-    checkPremiumStatus();
     fetchChallengeData();
   }, [user, challengeId]);
-
-  const checkPremiumStatus = async () => {
-    if (!user) return;
-
-    try {
-      const { supabase } = await import('@/lib/supabase-client');
-      const { data, error } = await supabase.rpc('is_user_premium', { uid: user.id });
-
-      if (!error && data !== null) {
-        setIsPremium(data);
-      }
-    } catch (error) {
-      console.error('Error checking premium status:', error);
-    }
-  };
 
   useEffect(() => {
     if (!hasEntered || activeTab !== 'leaderboard') return;
@@ -151,7 +133,7 @@ export default function ChallengeDetailPage() {
   }, [hasEntered, activeTab, fetchLeaderboard]);
 
   useEffect(() => {
-    if (!challengeId) return;
+    if (!challengeId || !hasEntered) return;
 
     const setupRealtimeSubscription = async () => {
       const { supabase } = await import('@/lib/supabase-client');
@@ -162,19 +144,6 @@ export default function ChallengeDetailPage() {
 
       const channel = supabase
         .channel(`challenge-${challengeId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'challenge_entries',
-            filter: `challenge_id=eq.${challengeId}`,
-          },
-          (payload) => {
-            console.log('[Realtime] Challenge entries updated:', payload);
-            fetchLeaderboard();
-          }
-        )
         .on(
           'postgres_changes',
           {
@@ -227,7 +196,7 @@ export default function ChallengeDetailPage() {
       };
       cleanup();
     };
-  }, [challengeId, userGrid, fetchLeaderboard]);
+  }, [challengeId, hasEntered, userGrid, fetchLeaderboard]);
 
   const fetchChallengeData = async () => {
     try {
@@ -372,40 +341,21 @@ export default function ChallengeDetailPage() {
   const handleEnterChallenge = async () => {
     if (!user || hasEntered) return;
 
-    if (!isPremium) {
-      setShowPremiumModal(true);
-      return;
-    }
-
     setIsEntering(true);
     try {
       const { supabase } = await import('@/lib/supabase-client');
 
-      const { error } = await supabase.from('challenge_entries').insert({
+      await supabase.from('challenge_entries').insert({
         user_id: user.id,
         challenge_id: challengeId,
       });
 
-      if (error) {
-        if (error.message.includes('Premium requis')) {
-          setShowPremiumModal(true);
-        } else {
-          alert('Erreur lors de l\'entrée dans le challenge: ' + error.message);
-        }
-        return;
-      }
-
       setHasEntered(true);
       await fetchChallengeData();
-      await fetchLeaderboard();
       setActiveTab('matches');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error entering challenge:', error);
-      if (error?.message?.includes('Premium requis')) {
-        setShowPremiumModal(true);
-      } else {
-        alert('Erreur lors de l\'entrée dans le challenge');
-      }
+      alert('Erreur lors de l\'entrée dans le challenge');
     } finally {
       setIsEntering(false);
     }
@@ -543,8 +493,6 @@ export default function ChallengeDetailPage() {
             hasEntered={hasEntered}
             onEnter={handleEnterChallenge}
             isEntering={isEntering}
-            isPremium={isPremium}
-            onPremiumRequired={() => setShowPremiumModal(true)}
           />
         )}
 
@@ -774,86 +722,6 @@ export default function ChallengeDetailPage() {
           predictionsCount={Object.values(predictions).filter((p) => p.is_validated).length}
           totalMatches={matches.length}
         />
-      )}
-
-      {showPremiumModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-md">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/20 via-purple-500/20 to-red-500/20 rounded-3xl blur-xl" />
-            <div className="relative glassmorphism border-2 border-amber-500/50 rounded-3xl p-8">
-              <button
-                onClick={() => setShowPremiumModal(false)}
-                className="absolute top-4 right-4 w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all"
-              >
-                <X size={20} className="text-white" />
-              </button>
-
-              <div className="text-center">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/50">
-                  <Crown size={40} className="text-white" />
-                </div>
-
-                <h2 className="text-3xl font-black text-white mb-3">
-                  Premium Requis
-                </h2>
-                <p className="text-white/70 text-base mb-8 leading-relaxed">
-                  Les challenges hebdomadaires sont une fonctionnalité exclusive réservée aux membres Premium. Passez Premium pour débloquer cette fonctionnalité et bien plus encore.
-                </p>
-
-                <div className="space-y-3 mb-8">
-                  <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center flex-shrink-0">
-                      <Trophy size={20} className="text-white" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-white font-bold text-sm">Challenges exclusifs</div>
-                      <div className="text-white/60 text-xs">Participez aux challenges hebdomadaires</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-blue-600 flex items-center justify-center flex-shrink-0">
-                      <Star size={20} className="text-white" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-white font-bold text-sm">Récompenses premium</div>
-                      <div className="text-white/60 text-xs">Gagnez des cagnottes exclusives</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-emerald-500/10 to-green-500/10 border border-emerald-500/30 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center flex-shrink-0">
-                      <Zap size={20} className="text-white" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-white font-bold text-sm">Fonctionnalités avancées</div>
-                      <div className="text-white/60 text-xs">Accès à tous les modes de jeu</div>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setShowPremiumModal(false);
-                    router.push('/profil');
-                  }}
-                  className="w-full py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/50 transition-all active:scale-95 flex items-center justify-center gap-2 group relative overflow-hidden"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                  <Crown size={24} className="relative" />
-                  <span className="relative">Passer Premium</span>
-                </button>
-
-                <button
-                  onClick={() => setShowPremiumModal(false)}
-                  className="mt-3 text-white/50 hover:text-white text-sm transition-colors"
-                >
-                  Peut-être plus tard
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
