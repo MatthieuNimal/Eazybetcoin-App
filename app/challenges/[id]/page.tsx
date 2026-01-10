@@ -493,7 +493,6 @@ export default function ChallengeDetailPage() {
             hasEntered={hasEntered}
             onEnter={handleEnterChallenge}
             isEntering={isEntering}
-            isPremium={profile?.is_premium || false}
           />
         )}
 

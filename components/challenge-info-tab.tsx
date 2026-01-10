@@ -1,8 +1,6 @@
 'use client';
 
-import { useState } from 'react';
 import { Trophy, Calendar, Target, Award, Lock, X, Crown, Flame, Zap, Star, TrendingUp } from 'lucide-react';
-import { PremiumPaywallModal } from './premium-paywall-modal';
 
 interface ChallengeInfoTabProps {
   challenge: {
@@ -17,11 +15,9 @@ interface ChallengeInfoTabProps {
   hasEntered: boolean;
   onEnter: () => Promise<void>;
   isEntering: boolean;
-  isPremium: boolean;
 }
 
-export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, isPremium }: ChallengeInfoTabProps) {
-  const [showPaywall, setShowPaywall] = useState(false);
+export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }: ChallengeInfoTabProps) {
   const startDate = new Date(challenge.start_date);
   const endDate = new Date(challenge.end_date);
 
@@ -31,14 +27,6 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, i
       month: 'long',
       year: 'numeric',
     });
-  };
-
-  const handleEnterClick = () => {
-    if (!isPremium) {
-      setShowPaywall(true);
-    } else {
-      onEnter();
-    }
   };
 
   return (
@@ -86,26 +74,13 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, i
 
             {!hasEntered && (
               <button
-                onClick={handleEnterClick}
+                onClick={onEnter}
                 disabled={isEntering}
-                className={`w-full py-5 text-white font-bold text-lg rounded-xl hover:shadow-2xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden ${
-                  isPremium
-                    ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 hover:shadow-amber-500/30'
-                    : 'bg-gradient-to-r from-gray-600 via-gray-700 to-gray-800 hover:shadow-gray-500/30'
-                }`}
+                className="w-full py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                {isPremium ? (
-                  <>
-                    <Zap size={24} className="relative" />
-                    <span className="relative">{isEntering ? 'Entrée en cours...' : 'ENTRER DANS LE CHALLENGE'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Crown size={24} className="relative" />
-                    <span className="relative">DEVENIR PREMIUM POUR PARTICIPER</span>
-                  </>
-                )}
+                <Zap size={24} className="relative" />
+                <span className="relative">{isEntering ? 'Entrée en cours...' : 'ENTRER DANS LE CHALLENGE'}</span>
               </button>
             )}
 
@@ -250,8 +225,6 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering, i
           </div>
         </div>
       )}
-
-      <PremiumPaywallModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} />
     </div>
   );
 }
