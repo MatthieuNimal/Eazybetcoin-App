@@ -338,24 +338,62 @@ export default function ChallengeDetailPage() {
     }
   };
 
+  const isPremium = () => {
+    if (!profile) return false;
+
+    // Check is_premium flag or premium_until date
+    if (profile.is_premium) {
+      // If premium_until is null, it's lifetime premium
+      if (!profile.premium_until) return true;
+      // If premium_until exists, check if it's in the future
+      return new Date(profile.premium_until) > new Date();
+    }
+
+    // Check if premium_until is set and in the future (even if is_premium is false)
+    if (profile.premium_until) {
+      return new Date(profile.premium_until) > new Date();
+    }
+
+    return false;
+  };
+
   const handleEnterChallenge = async () => {
     if (!user || hasEntered) return;
+
+    // Check premium status before attempting to enter
+    if (!isPremium()) {
+      alert('Premium requis : Seuls les utilisateurs Premium peuvent participer aux challenges.');
+      router.push('/profil');
+      return;
+    }
 
     setIsEntering(true);
     try {
       const { supabase } = await import('@/lib/supabase-client');
 
-      await supabase.from('challenge_entries').insert({
+      const { error } = await supabase.from('challenge_entries').insert({
         user_id: user.id,
         challenge_id: challengeId,
       });
 
+      if (error) {
+        console.error('Error entering challenge:', error);
+        // Check if it's the premium trigger error
+        if (error.message && error.message.includes('Premium requis')) {
+          alert(error.message);
+          router.push('/profil');
+        } else {
+          alert('Erreur lors de l\'entrée dans le challenge');
+        }
+        return;
+      }
+
       setHasEntered(true);
       await fetchChallengeData();
       setActiveTab('matches');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error entering challenge:', error);
-      alert('Erreur lors de l\'entrée dans le challenge');
+      alert(error.message || 'Erreur lors de l\'entrée dans le challenge');
     } finally {
       setIsEntering(false);
     }

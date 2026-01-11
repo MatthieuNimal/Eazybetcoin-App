@@ -132,7 +132,93 @@ export default function ChallengesPage() {
     );
   }
 
+  const isPremium = () => {
+    if (!profile) return false;
+
+    // Check is_premium flag or premium_until date
+    if (profile.is_premium) {
+      // If premium_until is null, it's lifetime premium
+      if (!profile.premium_until) return true;
+      // If premium_until exists, check if it's in the future
+      return new Date(profile.premium_until) > new Date();
+    }
+
+    // Check if premium_until is set and in the future (even if is_premium is false)
+    if (profile.premium_until) {
+      return new Date(profile.premium_until) > new Date();
+    }
+
+    return false;
+  };
+
   const renderContent = () => {
+    // Show premium paywall first if user is not premium
+    if (!isPremium()) {
+      return (
+        <div className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-red-500/10 rounded-3xl blur-xl" />
+
+          <div className="relative glassmorphism border-2 border-amber-500/50 rounded-3xl p-10 text-center bg-gradient-to-br from-amber-500/5 via-orange-500/5 to-red-500/5">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
+
+            <div className="relative">
+              <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
+                <Crown size={48} className="text-white" />
+              </div>
+
+              <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 mb-3">
+                Premium Requis
+              </h2>
+
+              <p className="text-white/80 text-base mb-6 leading-relaxed max-w-md mx-auto">
+                Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et tentez de remporter la cagnotte hebdomadaire.
+              </p>
+
+              <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 border border-purple-500/30">
+                <div className="space-y-3 text-left max-w-sm mx-auto">
+                  <div className="flex items-start gap-3">
+                    <Trophy size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-white font-semibold text-sm">Challenges hebdomadaires exclusifs</p>
+                      <p className="text-white/60 text-xs">Compétition d'élite avec cagnotte à gagner</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Target size={20} className="text-purple-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-white font-semibold text-sm">Classement en temps réel</p>
+                      <p className="text-white/60 text-xs">Suivi instantané de ta progression</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Zap size={20} className="text-orange-400 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-white font-semibold text-sm">Récompenses premium</p>
+                      <p className="text-white/60 text-xs">Gagne des prix en cash chaque semaine</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => router.push('/profil')}
+                className="px-12 py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/40 transition-all active:scale-95 group relative overflow-hidden inline-flex items-center gap-3"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                <Crown size={24} className="relative" />
+                <span className="relative">Devenir Premium</span>
+                <ArrowRight size={20} className="relative transition-all group-hover:translate-x-1" />
+              </button>
+
+              <p className="text-white/40 text-xs mt-6">
+                Rejoins l'élite des pronostiqueurs EazyBet
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (apiStatus === 'ERROR') {
       return (
         <div className="glassmorphism border border-red-500/30 rounded-2xl p-8 text-center">
