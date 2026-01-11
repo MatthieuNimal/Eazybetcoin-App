@@ -519,7 +519,8 @@ export function invalidateMatchesCache() {
 
 export function invalidateProfileCache() {
   const cacheStore = useCacheStore.getState();
-  cacheStore.setProfileCache(null, 0);
+  // Clear profile cache by setting it to null directly
+  cacheStore.profile = null;
   console.log('[invalidateProfileCache] Profile cache invalidated');
 }
 

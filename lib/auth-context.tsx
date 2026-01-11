@@ -30,15 +30,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.log(`[fetchProfile] Fetching profile for user ${userId}, forceRefresh: ${forceRefresh}, useCache: ${useCache}`);
 
       if (!forceRefresh && useCache) {
-        const cachedProfile = useCacheStore.getState().getProfileCache();
+        // CRITICAL: Pass userId to validate cache belongs to this user
+        const cachedProfile = useCacheStore.getState().getProfileCache(userId);
         if (cachedProfile) {
-          console.log('[fetchProfile] Using cached profile');
+          console.log('[fetchProfile] Using cached profile for user:', userId);
           setProfile(cachedProfile);
           return;
         }
       }
 
-      console.log('[fetchProfile] Fetching from API');
+      console.log('[fetchProfile] Fetching from API for user:', userId);
+      // CRITICAL: Always filter by userId to get only this user's profile
       const query = supabase
         .from('profiles')
         .select('*')
@@ -52,13 +54,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (data) {
-        console.log(`[fetchProfile] Loaded profile with ${data.tokens} tokens, diamonds: ${data.diamonds}, role: ${data.role}`);
+        console.log(`[fetchProfile] Loaded profile for ${data.username} (${userId})`);
         console.log('[fetchProfile] Setting profile state...');
         setProfile({ ...data });
-        useCacheStore.getState().setProfileCache(data);
+        // CRITICAL: Store userId with cached data
+        useCacheStore.getState().setProfileCache(data, userId);
         console.log('[fetchProfile] Profile state and cache updated');
       } else {
-        console.log('[fetchProfile] No profile data returned');
+        console.log('[fetchProfile] No profile data returned for user:', userId);
       }
     } catch (err) {
       console.error('[fetchProfile] Exception:', err);
@@ -183,7 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    // CRITICAL: Clear all caches to prevent profile leaking between sessions
+    useCacheStore.getState().clearCache();
     sessionStorage.removeItem('eazybet_session_active');
+    localStorage.clear(); // Clear any localStorage that might persist user data
   };
 
   return (

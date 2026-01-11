@@ -271,11 +271,19 @@ interface CacheEntry<T> {
   ttl: number;
 }
 
+// Special cache entry for profile that includes userId for validation
+interface ProfileCacheEntry {
+  data: any;
+  userId: string; // CRITICAL: Store userId to prevent cross-user profile leaks
+  timestamp: number;
+  ttl: number;
+}
+
 interface CacheState {
   matchesBySport: Record<string, CacheEntry<SupabaseMatch[]>>;
   activeBets: CacheEntry<any[]> | null;
   historyBets: CacheEntry<any[]> | null;
-  profile: CacheEntry<any> | null;
+  profile: ProfileCacheEntry | null;
   dailyBetsCount: CacheEntry<number> | null;
 
   setMatchesCache: (sport: string, data: SupabaseMatch[], ttl?: number) => void;
@@ -287,8 +295,8 @@ interface CacheState {
   setHistoryBetsCache: (data: any[], ttl?: number) => void;
   getHistoryBetsCache: () => any[] | null;
 
-  setProfileCache: (data: any, ttl?: number) => void;
-  getProfileCache: () => any | null;
+  setProfileCache: (data: any, userId: string, ttl?: number) => void;
+  getProfileCache: (userId: string) => any | null;
 
   setDailyBetsCountCache: (count: number, ttl?: number) => void;
   getDailyBetsCountCache: () => number | null;
@@ -347,13 +355,18 @@ export const useCacheStore = create<CacheState>((set, get) => ({
     return (entry && isCacheValid(entry)) ? entry.data : null;
   },
 
-  setProfileCache: (data, ttl = DEFAULT_TTL.profile) => {
-    set({ profile: { data, timestamp: Date.now(), ttl } });
+  setProfileCache: (data, userId, ttl = DEFAULT_TTL.profile) => {
+    // CRITICAL: Store userId with profile data to prevent cross-user leaks
+    set({ profile: { data, userId, timestamp: Date.now(), ttl } });
   },
 
-  getProfileCache: () => {
+  getProfileCache: (userId) => {
     const entry = get().profile;
-    return (entry && isCacheValid(entry)) ? entry.data : null;
+    // CRITICAL: Validate that cached profile belongs to the requested user
+    if (!entry || !isCacheValid(entry) || entry.userId !== userId) {
+      return null;
+    }
+    return entry.data;
   },
 
   setDailyBetsCountCache: (count, ttl = DEFAULT_TTL.dailyBets) => {
