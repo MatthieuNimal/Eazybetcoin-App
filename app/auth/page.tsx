@@ -27,6 +27,18 @@ export default function AuthPage() {
   const { signIn, signUp } = useAuth();
 
   useEffect(() => {
+    const confirmed = searchParams.get('confirmed');
+    if (confirmed === '1') {
+      setSuccess('Email confirmé avec succès ! Tu peux maintenant te connecter.');
+    }
+
+    const urlError = searchParams.get('error');
+    if (urlError) {
+      setError(decodeURIComponent(urlError));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     // Récupérer le lien de parrainage depuis localStorage au chargement
     const savedReferralLink = localStorage.getItem('referralLink');
     if (savedReferralLink) {
