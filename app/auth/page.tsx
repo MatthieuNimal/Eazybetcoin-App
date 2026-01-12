@@ -27,6 +27,19 @@ export default function AuthPage() {
   const { signIn, signUp } = useAuth();
 
   useEffect(() => {
+    // Check for email confirmation success
+    const confirmed = searchParams.get('confirmed');
+    if (confirmed === 'true') {
+      setSuccess('Email confirmé avec succès ! Tu peux maintenant te connecter.');
+      setMode('login');
+    }
+
+    // Check for errors from callback
+    const errorParam = searchParams.get('error');
+    if (errorParam) {
+      setError(decodeURIComponent(errorParam));
+    }
+
     // Récupérer le lien de parrainage depuis localStorage au chargement
     const savedReferralLink = localStorage.getItem('referralLink');
     if (savedReferralLink) {
@@ -104,7 +117,17 @@ export default function AuthPage() {
         result = await signUp(email, password, username, finalReferrerId);
 
         if (!result.error && result.data?.user?.id) {
-          // Nettoyer le localStorage après inscription réussie
+          // Check if email confirmation is required
+          const needsConfirmation = result.data?.needsEmailConfirmation;
+
+          if (needsConfirmation) {
+            // Email confirmation required - don't redirect, show message
+            setSuccess('Inscription réussie ! Vérifie ton email pour confirmer ton adresse avant de te connecter.');
+            setIsLoading(false);
+            return;
+          }
+
+          // No email confirmation needed - proceed normally
           localStorage.removeItem('referralLink');
           setIsReferralValid(false);
 
