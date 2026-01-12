@@ -10,7 +10,6 @@ interface ChallengeInfoTabProps {
     start_date: string;
     end_date: string;
     max_participants?: number;
-    prize_pool?: number;
   };
   hasEntered: boolean;
   onEnter: () => Promise<void>;
@@ -48,24 +47,24 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
 
             <h2 className="text-2xl font-black text-white mb-2">{challenge.name}</h2>
             <p className="text-white/70 text-sm leading-relaxed mb-6">
-              Pronostique les matchs de la semaine et grimpe au classement pour remporter la cagnotte
+              Pronostique les matchs de la semaine et grimpe au classement avec le système de points
             </p>
 
-            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
+            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-cyan-500/10 border border-purple-500/30 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/20 rounded-full blur-2xl" />
               <div className="relative">
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <Trophy size={28} className="text-amber-400" />
-                  <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
+                  <Target size={28} className="text-purple-400" />
+                  <span className="text-purple-400 text-sm font-bold uppercase tracking-wider">Mode Classement</span>
                 </div>
                 <div className="text-center">
-                  <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-3">
-                    {challenge.prize_pool || 1000} €
+                  <div className="text-white/90 text-lg mb-3 font-bold">
+                    Système de Points Uniquement
                   </div>
-                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-xl border border-amber-500/30">
-                    <TrendingUp size={16} className="text-amber-400" />
+                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500/20 to-blue-500/20 rounded-xl border border-purple-500/30">
+                    <TrendingUp size={16} className="text-purple-400" />
                     <p className="text-white/80 text-sm font-medium">
-                      Plus tu montes au classement, plus ta récompense est élevée
+                      Accumule des points et deviens le meilleur pronostiqueur
                     </p>
                   </div>
                 </div>
@@ -91,7 +90,7 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
                 </div>
                 <div className="flex-1">
                   <div className="text-emerald-400 font-bold text-base mb-1">Tu participes au challenge !</div>
-                  <div className="text-white/70 text-sm">Valide tes pronostics pour grimper au classement et gagner des récompenses</div>
+                  <div className="text-white/70 text-sm">Valide tes pronostics pour grimper au classement et accumuler des points</div>
                 </div>
               </div>
             )}

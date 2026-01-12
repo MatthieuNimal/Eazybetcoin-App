@@ -200,8 +200,6 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
         p_start_date: weekDates.start,
         p_end_date: weekDates.end,
         p_entry_price: 0,
-        p_prize_pool: 100,
-        p_prize_distribution: { top1: 50, top5: 30, top10: 20 },
         p_rules: 'Score exact : (100 × cote) + 150 points\nRésultat correct : 100 × cote points\nMauvais pronostic : 0 point',
         p_status: 'active',
         p_max_participants: null,
