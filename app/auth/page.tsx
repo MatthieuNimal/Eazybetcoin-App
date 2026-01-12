@@ -47,6 +47,19 @@ export default function AuthPage() {
       // Sauvegarder dans localStorage pour ne jamais perdre la valeur
       localStorage.setItem('referralLink', newReferralLink);
     }
+
+    // Handle email confirmation success
+    const confirmed = searchParams.get('confirmed');
+    if (confirmed === 'true') {
+      setSuccess('Email confirmé ! Vous pouvez maintenant vous connecter.');
+      setMode('login');
+    }
+
+    // Handle callback errors
+    const callbackError = searchParams.get('error');
+    if (callbackError) {
+      setError(decodeURIComponent(callbackError));
+    }
   }, [searchParams]);
 
   const extractReferrerIdFromLink = (link: string): string | null => {

@@ -159,11 +159,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         metadata.referrer_id = referrerId;
       }
 
+      const redirectUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/auth/callback`
+        : 'https://eazybetcoin.netlify.app/auth/callback';
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: metadata,
+          emailRedirectTo: redirectUrl,
         },
       });
 

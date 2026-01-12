@@ -219,19 +219,18 @@ export default function Home() {
         const [simpleBetsResult, comboBetsResult] = await Promise.all([
           supabase
             .from('bets')
-            .select('id, tokens_won, diamonds_won, created_at, updated_at')
+            .select('id, tokens_won, diamonds_won, created_at, resolved_at')
             .eq('user_id', user.id)
             .eq('is_win', true)
             .gt('tokens_staked', 0)
-            .order('updated_at', { ascending: false })
+            .order('resolved_at', { ascending: false })
             .limit(3),
           supabase
             .from('combo_bets')
-            .select('id, tokens_won, diamonds_won, created_at, updated_at')
+            .select('id, tokens_won, diamonds_won, created_at, resolved_at')
             .eq('user_id', user.id)
             .eq('is_win', true)
-            .gt('tokens_staked', 0)
-            .order('updated_at', { ascending: false })
+            .order('resolved_at', { ascending: false })
             .limit(3)
         ]);
 
@@ -239,8 +238,8 @@ export default function Home() {
           ...(simpleBetsResult.data || []),
           ...(comboBetsResult.data || [])
         ].sort((a, b) => {
-          const timeA = new Date(a.updated_at || a.created_at).getTime();
-          const timeB = new Date(b.updated_at || b.created_at).getTime();
+          const timeA = new Date(a.resolved_at || a.created_at).getTime();
+          const timeB = new Date(b.resolved_at || b.created_at).getTime();
           return timeB - timeA;
         });
 
@@ -252,7 +251,7 @@ export default function Home() {
         if (newWins.length > 0) {
           const latestWin = newWins[0];
           const lastCheck = localStorage.getItem(LAST_WIN_CHECK_KEY);
-          const winTime = new Date(latestWin.updated_at || latestWin.created_at).getTime();
+          const winTime = new Date(latestWin.resolved_at || latestWin.created_at).getTime();
           const lastCheckTime = lastCheck ? parseInt(lastCheck) : 0;
 
           if (winTime > lastCheckTime) {
