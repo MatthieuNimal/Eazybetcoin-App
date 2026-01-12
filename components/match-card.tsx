@@ -184,9 +184,10 @@ export function MatchCard({ match }: MatchCardProps) {
     'https://images.pexels.com/photos/399187/pexels-photo-399187.jpeg';
 
   const cardStyle = {
-    backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.8)), url(${backgroundImage})`,
+    backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.55)), url(${backgroundImage})`,
     backgroundSize: 'cover',
     backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
   };
 
   return (
@@ -195,7 +196,7 @@ export function MatchCard({ match }: MatchCardProps) {
       style={cardStyle}
     >
 
-      <div className="absolute top-3 left-3 bg-[#C1322B]/90 backdrop-blur-sm px-3 py-1 rounded-full z-10">
+      <div className="absolute top-3 left-3 bg-[#C1322B] backdrop-blur-md px-3 py-1 rounded-full z-10 shadow-lg">
         <p className="text-white text-xs font-semibold">{match.league}</p>
       </div>
 
@@ -209,18 +210,18 @@ export function MatchCard({ match }: MatchCardProps) {
         <div></div>
 
         <div className="pointer-events-auto">
-          <div className="bg-black/30 backdrop-blur-sm rounded-full px-3 py-1.5 mb-3 inline-block">
+          <div className="bg-black/60 backdrop-blur-md rounded-full px-3 py-1.5 mb-3 inline-block shadow-lg">
             <p className="text-white text-xs font-medium">{match.datetime}</p>
           </div>
           <div className="flex items-center justify-between mb-4">
             <div className="text-center flex-1">
               <div className="flex flex-col items-center gap-2 mb-1">
-                <div className="w-14 h-14 bg-gradient-to-br from-white/20 to-white/10 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/20">
-                  <span className="text-white font-bold text-lg">
+                <div className="w-14 h-14 bg-gradient-to-br from-white/30 to-white/20 rounded-full flex items-center justify-center backdrop-blur-md border border-white/30 shadow-xl">
+                  <span className="text-white font-bold text-lg drop-shadow-lg">
                     {match.homeTeam.substring(0, 3).toUpperCase()}
                   </span>
                 </div>
-                <p className="text-white font-bold text-base leading-tight">{match.homeTeam}</p>
+                <p className="text-white font-bold text-base leading-tight drop-shadow-md">{match.homeTeam}</p>
               </div>
               {isFinished && (
                 <p className="text-[#F5C144] font-bold text-3xl mt-1">{match.homeScore}</p>
@@ -237,12 +238,12 @@ export function MatchCard({ match }: MatchCardProps) {
 
             <div className="text-center flex-1">
               <div className="flex flex-col items-center gap-2 mb-1">
-                <div className="w-14 h-14 bg-gradient-to-br from-white/20 to-white/10 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/20">
-                  <span className="text-white font-bold text-lg">
+                <div className="w-14 h-14 bg-gradient-to-br from-white/30 to-white/20 rounded-full flex items-center justify-center backdrop-blur-md border border-white/30 shadow-xl">
+                  <span className="text-white font-bold text-lg drop-shadow-lg">
                     {match.awayTeam.substring(0, 3).toUpperCase()}
                   </span>
                 </div>
-                <p className="text-white font-bold text-base leading-tight">{match.awayTeam}</p>
+                <p className="text-white font-bold text-base leading-tight drop-shadow-md">{match.awayTeam}</p>
               </div>
               {isFinished && (
                 <p className="text-[#F5C144] font-bold text-3xl mt-1">{match.awayScore}</p>
@@ -254,10 +255,10 @@ export function MatchCard({ match }: MatchCardProps) {
             <div className="grid grid-cols-3 gap-2 relative z-20">
               <button
                 onClick={() => handleOddsClick('home', match.homeOdds)}
-                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-lg relative ${
+                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-xl relative ${
                   isSelected('home')
-                    ? 'bg-[#C1322B] text-white'
-                    : 'bg-white/20 hover:bg-white/30 text-white border border-white/20'
+                    ? 'bg-[#C1322B] text-white shadow-[0_0_20px_rgba(193,50,43,0.5)]'
+                    : 'bg-white/25 hover:bg-white/35 text-white border border-white/30'
                 }`}
               >
                 <p className={`text-xs font-medium mb-1 ${isSelected('home') ? 'text-white/90' : 'text-white/70'}`}>
@@ -270,10 +271,10 @@ export function MatchCard({ match }: MatchCardProps) {
 
               <button
                 onClick={() => handleOddsClick('draw', match.drawOdds)}
-                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-lg relative ${
+                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-xl relative ${
                   isSelected('draw')
-                    ? 'bg-[#C1322B] text-white'
-                    : 'bg-white/20 hover:bg-white/30 text-white border border-white/20'
+                    ? 'bg-[#C1322B] text-white shadow-[0_0_20px_rgba(193,50,43,0.5)]'
+                    : 'bg-white/25 hover:bg-white/35 text-white border border-white/30'
                 }`}
               >
                 <p className={`text-xs font-medium mb-1 ${isSelected('draw') ? 'text-white/90' : 'text-white/70'}`}>
@@ -286,10 +287,10 @@ export function MatchCard({ match }: MatchCardProps) {
 
               <button
                 onClick={() => handleOddsClick('away', match.awayOdds)}
-                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-lg relative ${
+                className={`rounded-2xl py-3 px-2 transition-all duration-200 ease-in-out active:scale-95 hover:scale-105 backdrop-blur-md shadow-xl relative ${
                   isSelected('away')
-                    ? 'bg-[#C1322B] text-white'
-                    : 'bg-white/20 hover:bg-white/30 text-white border border-white/20'
+                    ? 'bg-[#C1322B] text-white shadow-[0_0_20px_rgba(193,50,43,0.5)]'
+                    : 'bg-white/25 hover:bg-white/35 text-white border border-white/30'
                 }`}
               >
                 <p className={`text-xs font-medium mb-1 ${isSelected('away') ? 'text-white/90' : 'text-white/70'}`}>
@@ -303,8 +304,8 @@ export function MatchCard({ match }: MatchCardProps) {
           )}
 
           {isFinished && (
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl py-3 px-4 text-center border border-white/20">
-              <p className="text-white/70 text-sm">Match terminé</p>
+            <div className="bg-white/20 backdrop-blur-md rounded-2xl py-3 px-4 text-center border border-white/30 shadow-lg">
+              <p className="text-white font-semibold text-sm">Match terminé</p>
             </div>
           )}
         </div>
