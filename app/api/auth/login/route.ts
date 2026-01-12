@@ -22,9 +22,6 @@ export async function POST(request: NextRequest) {
       if (error.message.includes('Invalid login credentials')) {
         return createErrorResponse('Identifiants incorrects', 401);
       }
-      if (error.message.includes('Email not confirmed')) {
-        return createErrorResponse('E-mail non confirmé', 401);
-      }
       if (error.message.includes('User not found')) {
         return createErrorResponse('Compte introuvable', 401);
       }
@@ -33,11 +30,6 @@ export async function POST(request: NextRequest) {
 
     if (!data.user || !data.session) {
       return createErrorResponse('Échec de la connexion', 500);
-    }
-
-    // Check if email is confirmed
-    if (!data.user.email_confirmed_at) {
-      return createErrorResponse('⚠️ Confirme ton adresse email avant de pouvoir te connecter. Vérifie ta boîte mail.', 403);
     }
 
     // Get user profile - create if missing
