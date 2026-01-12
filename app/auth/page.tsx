@@ -21,6 +21,7 @@ export default function AuthPage() {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [referrerId, setReferrerId] = useState<string | null>(null);
+  const [isReferralValid, setIsReferralValid] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, signUp } = useAuth();
@@ -30,6 +31,9 @@ export default function AuthPage() {
     const savedReferralLink = localStorage.getItem('referralLink');
     if (savedReferralLink) {
       setReferralLink(savedReferralLink);
+      // Valider le lien sauvegardé
+      const extractedId = extractReferrerIdFromLink(savedReferralLink);
+      setIsReferralValid(!!extractedId);
     }
 
     const ref = searchParams.get('ref');
@@ -39,6 +43,7 @@ export default function AuthPage() {
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       const newReferralLink = `${baseUrl}/auth?ref=${ref}`;
       setReferralLink(newReferralLink);
+      setIsReferralValid(true);
       // Sauvegarder dans localStorage pour ne jamais perdre la valeur
       localStorage.setItem('referralLink', newReferralLink);
     }
@@ -101,6 +106,7 @@ export default function AuthPage() {
         if (!result.error && result.data?.user?.id) {
           // Nettoyer le localStorage après inscription réussie
           localStorage.removeItem('referralLink');
+          setIsReferralValid(false);
 
           if (finalReferrerId) {
             setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
@@ -278,23 +284,50 @@ export default function AuthPage() {
                   <label htmlFor="referralLink" className="block text-white font-bold mb-2 text-sm">
                     Lien de parrainage <span className="text-white/50 font-normal">(optionnel)</span>
                   </label>
-                  <input
-                    id="referralLink"
-                    type="text"
-                    value={referralLink}
-                    onChange={(e) => {
-                      const newValue = e.target.value;
-                      setReferralLink(newValue);
-                      // Sauvegarder chaque modification dans localStorage
-                      if (newValue.trim()) {
-                        localStorage.setItem('referralLink', newValue);
-                      } else {
-                        localStorage.removeItem('referralLink');
-                      }
-                    }}
-                    placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
-                    className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
-                  />
+                  <div className="relative">
+                    <input
+                      id="referralLink"
+                      type="text"
+                      value={referralLink}
+                      onChange={(e) => {
+                        const newValue = e.target.value;
+                        setReferralLink(newValue);
+
+                        // Valider le lien en temps réel
+                        if (newValue.trim()) {
+                          const extractedId = extractReferrerIdFromLink(newValue);
+                          setIsReferralValid(!!extractedId);
+                          localStorage.setItem('referralLink', newValue);
+                        } else {
+                          setIsReferralValid(false);
+                          localStorage.removeItem('referralLink');
+                        }
+                      }}
+                      placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
+                      className={`w-full px-4 py-3 pr-12 bg-[#0D1117] border rounded-lg text-white placeholder-white/40 focus:outline-none transition-all ${
+                        isReferralValid
+                          ? 'border-green-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
+                          : 'border-[#30363D] focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20'
+                      }`}
+                    />
+                    {isReferralValid && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <svg
+                          className="w-6 h-6 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </>
             )}
