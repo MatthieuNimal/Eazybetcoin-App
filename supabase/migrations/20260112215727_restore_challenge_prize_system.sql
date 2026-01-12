@@ -125,8 +125,8 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Update existing challenges with prize pool (restoring typical values)
-UPDATE challenges 
-SET 
-  prize_pool = 10000,
+UPDATE challenges
+SET
+  prize_pool = 100,
   prize_distribution = '{"top1": 50, "top5": 30, "top10": 20}'::jsonb
 WHERE prize_pool = 0 OR prize_pool IS NULL;
