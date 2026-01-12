@@ -61,7 +61,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         useCacheStore.getState().setProfileCache(data, userId);
         console.log('[fetchProfile] Profile state and cache updated');
       } else {
-        console.log('[fetchProfile] No profile data returned for user:', userId);
+        // CRITICAL: Profile doesn't exist - create it immediately
+        console.error('[fetchProfile] ⚠️ CRITICAL: No profile found for user:', userId);
+        console.log('[fetchProfile] Creating profile automatically to prevent app crash...');
+
+        // Get user metadata for username and referrer
+        const { data: { user } } = await supabase.auth.getUser();
+        const username = user?.user_metadata?.username || `user_${userId.substring(0, 8)}`;
+        const referrerId = user?.user_metadata?.referrer_id || null;
+
+        const { data: newProfile, error: createError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            username: username,
+            referrer_id: referrerId,
+            tokens: 1000,
+            diamonds: 0,
+          })
+          .select()
+          .single();
+
+        if (createError) {
+          console.error('[fetchProfile] ❌ Failed to create profile:', createError);
+          // Force logout to prevent app crash
+          console.log('[fetchProfile] Forcing logout due to profile creation failure...');
+          await supabase.auth.signOut();
+          setUser(null);
+          setProfile(null);
+          useCacheStore.getState().clearCache();
+          sessionStorage.removeItem('eazybet_session_active');
+          localStorage.clear();
+          return;
+        }
+
+        console.log('[fetchProfile] ✅ Profile created successfully:', newProfile);
+        setProfile(newProfile);
+        useCacheStore.getState().setProfileCache(newProfile, userId);
       }
     } catch (err) {
       console.error('[fetchProfile] Exception:', err);
