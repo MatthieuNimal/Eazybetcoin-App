@@ -10,7 +10,7 @@ interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null; message?: string }>;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -123,37 +123,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     try {
-      // Use API endpoint to handle login and referral rewards
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
 
-      const result = await response.json();
-
-      if (!response.ok || result.error) {
-        return { error: result.error || 'An error occurred during sign in' };
+      if (error) {
+        return { error: error.message };
       }
 
-      // Set session from API response
-      if (result.session) {
-        await supabase.auth.setSession({
-          access_token: result.session.access_token,
-          refresh_token: result.session.refresh_token,
-        });
+      if (data.user) {
+        await fetchProfile(data.user.id);
       }
 
-      // Fetch updated profile
-      if (result.user?.id) {
-        await fetchProfile(result.user.id);
-      }
-
-      // Return success message if there's a referral reward
-      return {
-        error: null,
-        message: result.message && result.message !== 'Login successful' ? result.message : undefined
-      };
+      return { error: null };
     } catch (err: any) {
       return { error: err.message || 'An error occurred during sign in' };
     }

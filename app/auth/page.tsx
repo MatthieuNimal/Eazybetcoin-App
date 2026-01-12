@@ -72,11 +72,6 @@ export default function AuthPage() {
       let result;
       if (mode === 'login') {
         result = await signIn(email, password);
-
-        // Check if there's a referral reward message
-        if (!result.error && result.message) {
-          setSuccess(result.message);
-        }
       } else {
         if (username.length < 3) {
           setError('Le pseudo doit contenir au moins 3 caractères');
@@ -113,8 +108,11 @@ export default function AuthPage() {
           localStorage.removeItem('referralLink');
           setIsReferralValid(false);
 
-          // Pas de message de récompense à l'inscription - les récompenses sont données à la première connexion
-          setSuccess('Inscription réussie ! 🎉 Vérifie ton email pour confirmer ton compte.');
+          if (finalReferrerId) {
+            setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
+          } else {
+            setSuccess('Inscription réussie 🎉');
+          }
 
           setTimeout(() => {
             router.push('/');
