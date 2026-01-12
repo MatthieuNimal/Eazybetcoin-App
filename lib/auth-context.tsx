@@ -11,7 +11,7 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: any; needsEmailConfirmation?: boolean } }>;
+  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateTokensOptimistic: (amount: number) => void;
@@ -61,43 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         useCacheStore.getState().setProfileCache(data, userId);
         console.log('[fetchProfile] Profile state and cache updated');
       } else {
-        // CRITICAL: Profile doesn't exist - create it immediately
-        console.error('[fetchProfile] ⚠️ CRITICAL: No profile found for user:', userId);
-        console.log('[fetchProfile] Creating profile automatically to prevent app crash...');
-
-        // Get user metadata for username and referrer
-        const { data: { user } } = await supabase.auth.getUser();
-        const username = user?.user_metadata?.username || `user_${userId.substring(0, 8)}`;
-        const referrerId = user?.user_metadata?.referrer_id || null;
-
-        const { data: newProfile, error: createError } = await supabase
-          .from('profiles')
-          .insert({
-            id: userId,
-            username: username,
-            referrer_id: referrerId,
-            tokens: 1000,
-            diamonds: 0,
-          })
-          .select()
-          .single();
-
-        if (createError) {
-          console.error('[fetchProfile] ❌ Failed to create profile:', createError);
-          // Force logout to prevent app crash
-          console.log('[fetchProfile] Forcing logout due to profile creation failure...');
-          await supabase.auth.signOut();
-          setUser(null);
-          setProfile(null);
-          useCacheStore.getState().clearCache();
-          sessionStorage.removeItem('eazybet_session_active');
-          localStorage.clear();
-          return;
-        }
-
-        console.log('[fetchProfile] ✅ Profile created successfully:', newProfile);
-        setProfile(newProfile);
-        useCacheStore.getState().setProfileCache(newProfile, userId);
+        console.log('[fetchProfile] No profile data returned for user:', userId);
       }
     } catch (err) {
       console.error('[fetchProfile] Exception:', err);
@@ -180,32 +144,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, username: string, referrerId?: string | null) => {
     try {
-      // Use API route to ensure emailRedirectTo is set correctly
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          password,
-          username,
-          referrerId,
-        }),
-      });
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('username')
+        .eq('username', username)
+        .maybeSingle();
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        return { error: result.error || 'Registration failed' };
+      if (existingProfile) {
+        return { error: 'Username already taken' };
       }
 
-      // Return data including needsEmailConfirmation flag
-      return {
-        error: null,
-        data: {
-          user: result.user,
-          needsEmailConfirmation: result.needsEmailConfirmation,
+      const metadata: any = { username };
+      if (referrerId) {
+        metadata.referrer_id = referrerId;
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: metadata,
         },
-      };
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      if (data.user) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await fetchProfile(data.user.id);
+      }
+
+      return { error: null, data: { user: data.user } };
     } catch (err: any) {
       return { error: err.message || 'An error occurred during sign up' };
     }
