@@ -91,14 +91,14 @@ export default function AuthPage() {
 
         if (!result.error && result.data?.user?.id) {
           if (finalReferrerId) {
-            setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
+            setSuccess('Inscription réussie 🎉 Vérifiez votre email pour confirmer votre compte. Une fois confirmé, vous et votre parrain recevrez 10💎 chacun !');
           } else {
-            setSuccess('Inscription réussie 🎉');
+            setSuccess('Inscription réussie 🎉 Vérifiez votre email pour confirmer votre compte.');
           }
 
           setTimeout(() => {
             router.push('/');
-          }, 3000);
+          }, 5000);
           return;
         }
       }
