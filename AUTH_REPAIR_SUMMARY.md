@@ -42,8 +42,13 @@
 - ✅ Vérifie `email_confirmed_at` avant connexion
 - ✅ Message clair si email non confirmé
 - ✅ **Création automatique de profil si manquant** (anti-crash)
-- ✅ Valeurs par défaut: 1000 tokens, 0 diamonds
+- ✅ Valeurs par défaut: **1000 tokens, 0 diamonds** (correct selon schéma)
 - ✅ Préserve `referrer_id` des métadonnées
+
+**⚠️ CORRECTION POST-RÉPARATION:**
+Une erreur a été corrigée : les migrations de backfill donnaient 10 diamants au lieu de 0.
+Migration `fix_default_diamonds_to_zero.sql` appliquée pour corriger le trigger.
+Les comptes existants n'ont PAS été modifiés (respect de la consigne "aucune modification rétroactive").
 
 ### D) Base de Données
 
