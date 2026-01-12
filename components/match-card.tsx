@@ -2,7 +2,7 @@
 
 import { Match } from '@/lib/mock-data';
 import { useBetStore, BetType } from '@/lib/store';
-import { TEAM_BACKGROUNDS } from '@/lib/team-backgrounds';
+import { TEAM_GRADIENTS } from '@/lib/team-backgrounds';
 import { MatchCountdown } from './match-countdown';
 
 interface MatchCardProps {
@@ -175,25 +175,25 @@ export function MatchCard({ match }: MatchCardProps) {
   const homeTeamNormalized = normalizeTeamName(match.homeTeam);
   const awayTeamNormalized = normalizeTeamName(match.awayTeam);
 
-  const homeBackground = TEAM_BACKGROUNDS[homeTeamNormalized];
-  const awayBackground = TEAM_BACKGROUNDS[awayTeamNormalized];
+  const homeGradient = TEAM_GRADIENTS[homeTeamNormalized];
+  const awayGradient = TEAM_GRADIENTS[awayTeamNormalized];
 
-  const backgroundImage =
-    homeBackground ||
-    awayBackground ||
-    'https://images.pexels.com/photos/399187/pexels-photo-399187.jpeg';
+  const teamGradient = homeGradient || awayGradient;
 
-  const cardStyle = {
-    backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.55)), url(${backgroundImage})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-  };
+  const backgroundStyle = teamGradient
+    ? {
+        background: `linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.6)), ${teamGradient}`,
+      }
+    : {
+        backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.6)), url(https://images.pexels.com/photos/399187/pexels-photo-399187.jpeg)`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      };
 
   return (
     <div
       className="relative rounded-3xl overflow-hidden card-shadow border border-[#30363D] h-[360px] transition-transform duration-300 hover:scale-[1.02]"
-      style={cardStyle}
+      style={backgroundStyle}
     >
 
       <div className="absolute top-3 left-3 bg-[#C1322B] backdrop-blur-md px-3 py-1 rounded-full z-10 shadow-lg">
