@@ -26,12 +26,21 @@ export default function AuthPage() {
   const { signIn, signUp } = useAuth();
 
   useEffect(() => {
+    // Récupérer le lien de parrainage depuis localStorage au chargement
+    const savedReferralLink = localStorage.getItem('referralLink');
+    if (savedReferralLink) {
+      setReferralLink(savedReferralLink);
+    }
+
     const ref = searchParams.get('ref');
     if (ref) {
       setReferrerId(ref);
       setMode('signup');
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      setReferralLink(`${baseUrl}/auth?ref=${ref}`);
+      const newReferralLink = `${baseUrl}/auth?ref=${ref}`;
+      setReferralLink(newReferralLink);
+      // Sauvegarder dans localStorage pour ne jamais perdre la valeur
+      localStorage.setItem('referralLink', newReferralLink);
     }
   }, [searchParams]);
 
@@ -90,6 +99,9 @@ export default function AuthPage() {
         result = await signUp(email, password, username, finalReferrerId);
 
         if (!result.error && result.data?.user?.id) {
+          // Nettoyer le localStorage après inscription réussie
+          localStorage.removeItem('referralLink');
+
           if (finalReferrerId) {
             setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
           } else {
@@ -270,7 +282,16 @@ export default function AuthPage() {
                     id="referralLink"
                     type="text"
                     value={referralLink}
-                    onChange={(e) => setReferralLink(e.target.value)}
+                    onChange={(e) => {
+                      const newValue = e.target.value;
+                      setReferralLink(newValue);
+                      // Sauvegarder chaque modification dans localStorage
+                      if (newValue.trim()) {
+                        localStorage.setItem('referralLink', newValue);
+                      } else {
+                        localStorage.removeItem('referralLink');
+                      }
+                    }}
                     placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
                     className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
                   />
