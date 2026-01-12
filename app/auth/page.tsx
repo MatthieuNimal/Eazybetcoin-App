@@ -27,6 +27,17 @@ export default function AuthPage() {
   const { signIn, signUp } = useAuth();
 
   useEffect(() => {
+    // Vérifier si l'email a été confirmé
+    const confirmed = searchParams.get('confirmed');
+    const errorParam = searchParams.get('error');
+
+    if (confirmed === 'true') {
+      setSuccess('✅ Email confirmé avec succès ! Tu peux maintenant te connecter.');
+      setMode('login');
+    } else if (errorParam) {
+      setError(decodeURIComponent(errorParam));
+    }
+
     // Récupérer le lien de parrainage depuis localStorage au chargement
     const savedReferralLink = localStorage.getItem('referralLink');
     if (savedReferralLink) {
@@ -46,19 +57,6 @@ export default function AuthPage() {
       setIsReferralValid(true);
       // Sauvegarder dans localStorage pour ne jamais perdre la valeur
       localStorage.setItem('referralLink', newReferralLink);
-    }
-
-    // Handle email confirmation success
-    const confirmed = searchParams.get('confirmed');
-    if (confirmed === 'true') {
-      setSuccess('Email confirmé ! Vous pouvez maintenant vous connecter.');
-      setMode('login');
-    }
-
-    // Handle callback errors
-    const callbackError = searchParams.get('error');
-    if (callbackError) {
-      setError(decodeURIComponent(callbackError));
     }
   }, [searchParams]);
 
@@ -121,11 +119,7 @@ export default function AuthPage() {
           localStorage.removeItem('referralLink');
           setIsReferralValid(false);
 
-          if (finalReferrerId) {
-            setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
-          } else {
-            setSuccess('Inscription réussie 🎉');
-          }
+          setSuccess('Inscription réussie 🎉 Vérifie ton email pour confirmer ton compte !');
 
           setTimeout(() => {
             router.push('/');

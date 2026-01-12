@@ -10,6 +10,7 @@ interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  hasUnclaimedReferralReward: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
   signOut: () => Promise<void>;
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasUnclaimedReferralReward, setHasUnclaimedReferralReward] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchProfile = useCallback(async (userId: string, forceRefresh: boolean = false, useCache: boolean = true) => {
@@ -60,6 +62,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // CRITICAL: Store userId with cached data
         useCacheStore.getState().setProfileCache(data, userId);
         console.log('[fetchProfile] Profile state and cache updated');
+
+        // Check if user has unclaimed referral reward
+        const hasUnclaimed = !!(data.referrer_id && !data.referral_reward_claimed);
+        setHasUnclaimedReferralReward(hasUnclaimed);
       } else {
         console.log('[fetchProfile] No profile data returned for user:', userId);
       }
@@ -144,135 +150,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, username: string, referrerId?: string | null) => {
     try {
-      console.log('[signUp] ===== START SIGNUP =====');
-      console.log('[signUp] Email:', email);
-      console.log('[signUp] Username:', username);
-      console.log('[signUp] Has referrerId:', !!referrerId);
-
-      console.log('[signUp] Checking if username exists...');
-      const { data: existingProfile, error: checkError } = await supabase
+      const { data: existingProfile } = await supabase
         .from('profiles')
         .select('username')
         .eq('username', username)
         .maybeSingle();
 
-      if (checkError) {
-        console.error('[signUp] Error checking username:', checkError);
-      }
-
       if (existingProfile) {
-        console.log('[signUp] Username already taken');
         return { error: 'Username already taken' };
       }
-
-      console.log('[signUp] Username available, proceeding...');
 
       const metadata: any = { username };
       if (referrerId) {
         metadata.referrer_id = referrerId;
       }
 
-      const redirectUrl = typeof window !== 'undefined'
-        ? `${window.location.origin}/auth/callback`
-        : 'https://eazybetcoin.netlify.app/auth/callback';
-
-      console.log('[signUp] Redirect URL:', redirectUrl);
-      console.log('[signUp] Metadata:', metadata);
-      console.log('[signUp] Calling supabase.auth.signUp...');
-
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: metadata,
-          emailRedirectTo: redirectUrl,
         },
       });
 
-      console.log('[signUp] Supabase response received');
-      console.log('[signUp] Error:', error?.message || 'none');
-      console.log('[signUp] User created:', !!data.user);
-      console.log('[signUp] User ID:', data.user?.id || 'none');
-      console.log('[signUp] Session:', !!data.session);
-      console.log('[signUp] User email confirmed:', data.user?.email_confirmed_at ? 'yes' : 'no');
-
       if (error) {
-        console.error('[signUp] Supabase error details:', {
-          message: error.message,
-          status: error.status,
-          name: error.name
-        });
         return { error: error.message };
       }
 
-      if (!data.user) {
-        console.error('[signUp] No user in response data!');
-        return { error: 'Failed to create user account' };
+      if (data.user) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await fetchProfile(data.user.id);
       }
 
-      console.log('[signUp] User created successfully, waiting 2s for trigger...');
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      console.log('[signUp] Checking if profile was created by trigger...');
-      const { data: profileCheck, error: profileCheckError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', data.user.id)
-        .maybeSingle();
-
-      if (profileCheckError) {
-        console.error('[signUp] Error checking profile:', profileCheckError);
-      }
-
-      if (!profileCheck) {
-        console.warn('[signUp] Profile NOT created by trigger, creating fallback profile via API...');
-
-        if (!data.session?.access_token) {
-          console.error('[signUp] No session available to create profile. User needs to confirm email first.');
-          return {
-            error: null,
-            data: { user: data.user }
-          };
-        }
-
-        try {
-          const response = await fetch('/api/auth/create-profile', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              userId: data.user.id,
-              username,
-              referrerId: referrerId || null,
-              accessToken: data.session.access_token,
-            }),
-          });
-
-          const result = await response.json();
-
-          if (!response.ok) {
-            console.error('[signUp] API fallback profile creation failed:', result);
-            return { error: 'User created but profile setup failed. Please contact support.' };
-          }
-
-          console.log('[signUp] Fallback profile created successfully via API');
-        } catch (insertErr: any) {
-          console.error('[signUp] Exception during fallback profile creation:', insertErr);
-          return { error: 'User created but profile setup failed. Please contact support.' };
-        }
-      } else {
-        console.log('[signUp] Profile exists (created by trigger)');
-      }
-
-      console.log('[signUp] Fetching complete profile for user:', data.user.id);
-      await fetchProfile(data.user.id);
-
-      console.log('[signUp] ===== SIGNUP COMPLETE =====');
       return { error: null, data: { user: data.user } };
     } catch (err: any) {
-      console.error('[signUp] Exception caught:', err);
-      console.error('[signUp] Stack:', err.stack);
       return { error: err.message || 'An error occurred during sign up' };
     }
   };
@@ -281,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setHasUnclaimedReferralReward(false);
     // CRITICAL: Clear all caches to prevent profile leaking between sessions
     useCacheStore.getState().clearCache();
     sessionStorage.removeItem('eazybet_session_active');
@@ -288,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile, updateTokensOptimistic }}>
+    <AuthContext.Provider value={{ user, profile, loading, hasUnclaimedReferralReward, signIn, signUp, signOut, refreshProfile, updateTokensOptimistic }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase-client';
+import { createClient } from '@supabase/supabase-js';
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
@@ -8,36 +8,34 @@ export async function GET(request: NextRequest) {
   const error_description = requestUrl.searchParams.get('error_description');
 
   if (error) {
-    console.error('[Auth Callback] Error from Supabase:', error, error_description);
+    console.error('Auth callback error:', error, error_description);
     return NextResponse.redirect(
       `${requestUrl.origin}/auth?error=${encodeURIComponent(error_description || error)}`
     );
   }
 
   if (code) {
-    try {
-      const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
 
-      if (exchangeError) {
-        console.error('[Auth Callback] Code exchange failed:', exchangeError);
-        return NextResponse.redirect(
-          `${requestUrl.origin}/auth?error=${encodeURIComponent(exchangeError.message)}`
-        );
-      }
+    const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
-      if (data.session) {
-        console.log('[Auth Callback] Session created successfully for user:', data.user?.id);
-
-        return NextResponse.redirect(`${requestUrl.origin}/auth?confirmed=true`);
-      }
-    } catch (err: any) {
-      console.error('[Auth Callback] Exception during code exchange:', err);
+    if (exchangeError) {
+      console.error('Error exchanging code for session:', exchangeError);
       return NextResponse.redirect(
-        `${requestUrl.origin}/auth?error=${encodeURIComponent(err.message || 'Authentication failed')}`
+        `${requestUrl.origin}/auth?error=${encodeURIComponent(exchangeError.message)}`
+      );
+    }
+
+    if (data.session) {
+      console.log('Email confirmed successfully for user:', data.user?.email);
+      return NextResponse.redirect(
+        `${requestUrl.origin}/auth?confirmed=true`
       );
     }
   }
 
-  console.error('[Auth Callback] No code parameter found');
-  return NextResponse.redirect(`${requestUrl.origin}/auth?error=no_code`);
+  return NextResponse.redirect(`${requestUrl.origin}/auth`);
 }
