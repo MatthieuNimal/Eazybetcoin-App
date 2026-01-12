@@ -39,6 +39,16 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Cet e-mail est déjà utilisé.', 400);
     }
 
+    // Determine redirect URL
+    const redirectUrl = process.env.NEXT_PUBLIC_APP_URL
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
+      : 'https://eazybetcoin.netlify.app/auth/callback';
+
+    console.log('[Register API] Creating user account...');
+    console.log('[Register API] Email:', email);
+    console.log('[Register API] Username:', username);
+    console.log('[Register API] Redirect URL:', redirectUrl);
+
     // Create user account
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -47,10 +57,20 @@ export async function POST(request: NextRequest) {
         data: {
           username,
         },
+        emailRedirectTo: redirectUrl,
       },
     });
 
+    console.log('[Register API] Supabase response:', {
+      hasUser: !!data.user,
+      userId: data.user?.id,
+      hasSession: !!data.session,
+      emailConfirmed: data.user?.email_confirmed_at ? 'yes' : 'no',
+      error: error?.message || 'none',
+    });
+
     if (error) {
+      console.error('[Register API] Error:', error);
       if (error.message.includes('already registered') || error.message.includes('already exists')) {
         return createErrorResponse('Ce pseudo ou cet e-mail est déjà utilisé.', 400);
       }
@@ -58,8 +78,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!data.user) {
+      console.error('[Register API] No user in response data!');
       return createErrorResponse('Failed to create user', 500);
     }
+
+    console.log('[Register API] User created successfully:', data.user.id);
 
     return createSuccessResponse({
       message: 'User registered successfully',
