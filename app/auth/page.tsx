@@ -30,6 +30,8 @@ export default function AuthPage() {
     if (ref) {
       setReferrerId(ref);
       setMode('signup');
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+      setReferralLink(`${baseUrl}/auth?ref=${ref}`);
     }
   }, [searchParams]);
 
@@ -260,21 +262,19 @@ export default function AuthPage() {
                   />
                 </div>
 
-                {!referrerId && (
-                  <div>
-                    <label htmlFor="referralLink" className="block text-white font-bold mb-2 text-sm">
-                      Lien de parrainage <span className="text-white/50 font-normal">(optionnel)</span>
-                    </label>
-                    <input
-                      id="referralLink"
-                      type="text"
-                      value={referralLink}
-                      onChange={(e) => setReferralLink(e.target.value)}
-                      placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
-                      className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label htmlFor="referralLink" className="block text-white font-bold mb-2 text-sm">
+                    Lien de parrainage <span className="text-white/50 font-normal">(optionnel)</span>
+                  </label>
+                  <input
+                    id="referralLink"
+                    type="text"
+                    value={referralLink}
+                    onChange={(e) => setReferralLink(e.target.value)}
+                    placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
+                    className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
+                  />
+                </div>
               </>
             )}
 
