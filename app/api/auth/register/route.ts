@@ -5,7 +5,9 @@ import { createErrorResponse, createSuccessResponse } from '@/lib/auth-utils';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, password, username } = body;
+    const { email, password, username, referrerId } = body;
+
+    console.log('[Register] New signup attempt:', { email, username, hasReferrer: !!referrerId });
 
     // Validation
     if (!email || !password || !username) {
@@ -39,18 +41,28 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Cet e-mail est déjà utilisé.', 400);
     }
 
+    // Get the app URL from environment
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:5000';
+
+    // Prepare user metadata
+    const metadata: any = { username };
+    if (referrerId) {
+      metadata.referrer_id = referrerId;
+      console.log('[Register] Including referrer_id in metadata:', referrerId);
+    }
+
     // Create user account
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: {
-          username,
-        },
+        data: metadata,
+        emailRedirectTo: `${appUrl}/auth/callback`,
       },
     });
 
     if (error) {
+      console.error('[Register] Signup error:', error);
       if (error.message.includes('already registered') || error.message.includes('already exists')) {
         return createErrorResponse('Ce pseudo ou cet e-mail est déjà utilisé.', 400);
       }
@@ -58,16 +70,29 @@ export async function POST(request: NextRequest) {
     }
 
     if (!data.user) {
+      console.error('[Register] No user data returned');
       return createErrorResponse('Failed to create user', 500);
     }
 
+    // Check if email confirmation is required
+    const needsEmailConfirmation = !data.session;
+
+    console.log('[Register] User created:', {
+      userId: data.user.id,
+      needsEmailConfirmation,
+      emailConfirmedAt: data.user.email_confirmed_at
+    });
+
     return createSuccessResponse({
-      message: 'User registered successfully',
+      message: needsEmailConfirmation
+        ? 'Compte créé ! Vérifie ton email pour confirmer ton adresse avant de te connecter.'
+        : 'Compte créé avec succès !',
       user: {
         id: data.user.id,
         email: data.user.email,
       },
       session: data.session,
+      needsEmailConfirmation,
     }, 201);
 
   } catch (error: any) {

@@ -11,7 +11,7 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
+  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: any; needsEmailConfirmation?: boolean } }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateTokensOptimistic: (amount: number) => void;
@@ -144,39 +144,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string, username: string, referrerId?: string | null) => {
     try {
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('username')
-        .eq('username', username)
-        .maybeSingle();
-
-      if (existingProfile) {
-        return { error: 'Username already taken' };
-      }
-
-      const metadata: any = { username };
-      if (referrerId) {
-        metadata.referrer_id = referrerId;
-      }
-
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: metadata,
-        },
+      // Use API route to ensure emailRedirectTo is set correctly
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password,
+          username,
+          referrerId,
+        }),
       });
 
-      if (error) {
-        return { error: error.message };
+      const result = await response.json();
+
+      if (!response.ok) {
+        return { error: result.error || 'Registration failed' };
       }
 
-      if (data.user) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await fetchProfile(data.user.id);
-      }
-
-      return { error: null, data: { user: data.user } };
+      // Return data including needsEmailConfirmation flag
+      return {
+        error: null,
+        data: {
+          user: result.user,
+          needsEmailConfirmation: result.needsEmailConfirmation,
+        },
+      };
     } catch (err: any) {
       return { error: err.message || 'An error occurred during sign up' };
     }
