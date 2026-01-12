@@ -277,7 +277,7 @@ export default function AuthPage() {
                       type="text"
                       value={referralLink}
                       onChange={(e) => setReferralLink(e.target.value)}
-                      placeholder="https://eazybetcoin.app/auth?ref=..."
+                      placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
                       className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
                     />
                   </div>

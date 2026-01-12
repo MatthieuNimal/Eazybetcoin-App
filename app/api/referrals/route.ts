@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       return createErrorResponse('User ID is required', 400);
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://eazybetcoin.app';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://eazybetcoin.netlify.app';
     const referralLink = `${baseUrl}/auth?ref=${userId}`;
 
     const { data: referrals, error: referralsError } = await supabase
