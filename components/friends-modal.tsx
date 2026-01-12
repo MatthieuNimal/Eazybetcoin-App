@@ -166,7 +166,7 @@ export function FriendsModal({ open, onClose }: FriendsModalProps) {
       const data = await response.json();
 
       if (data.success) {
-        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : '');
         const clientSideReferralLink = `${baseUrl}/auth?ref=${profile.id}`;
         setReferralLink(clientSideReferralLink);
         setReferralCount(data.data.referralCount);
