@@ -40,71 +40,26 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('⚠️ Confirme ton adresse email avant de pouvoir te connecter. Vérifie ta boîte mail.', 403);
     }
 
-    // Get user profile - create if missing
-    let profile = null;
-    try {
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .maybeSingle();
-
-      // If profile doesn't exist, create it
-      if (!existingProfile) {
-        console.log('Profile missing for user, creating...', data.user.id);
-        const username = data.user.user_metadata?.username || data.user.email?.split('@')[0] || `user_${data.user.id.substring(0, 8)}`;
-
-        const { data: createdProfile, error: createError } = await supabase.rpc(
-          'ensure_user_profile_exists',
-          { p_user_id: data.user.id, p_username: username }
-        );
-
-        if (createError) {
-          console.error('Failed to create profile:', createError);
-        } else {
-          profile = createdProfile;
-        }
-      } else {
-        profile = existingProfile;
-      }
-    } catch (profileErr) {
-      console.error('Profile fetch/create error:', profileErr);
-    }
-
-    // Process referral rewards on first login if applicable
-    try {
-      const { data: rewardResult, error: rewardError } = await supabase.rpc(
-        'process_referral_rewards_on_login',
-        { p_user_id: data.user.id }
-      );
-
-      if (rewardError) {
-        console.error('Referral reward processing error:', rewardError);
-      } else if (rewardResult?.success) {
-        console.log('Referral rewards processed:', rewardResult);
-      }
-    } catch (rewardErr) {
-      console.error('Referral reward exception:', rewardErr);
-    }
-
-    // Fetch profile again after potential reward processing
-    const { data: updatedProfile } = await supabase
+    // Get user profile
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', data.user.id)
       .maybeSingle();
 
-    const finalProfile = updatedProfile || profile;
+    if (profileError) {
+      console.error('Profile fetch error:', profileError);
+    }
 
     return createSuccessResponse({
       message: 'Login successful',
       user: {
         id: data.user.id,
         email: data.user.email,
-        username: finalProfile?.username,
-        tokens: finalProfile?.tokens,
-        diamonds: finalProfile?.diamonds,
-        has_seen_tutorial: finalProfile?.has_seen_tutorial || false,
+        username: profile?.username,
+        tokens: profile?.tokens,
+        diamonds: profile?.diamonds,
+        has_seen_tutorial: profile?.has_seen_tutorial || false,
       },
       session: data.session,
       access_token: data.session.access_token,
