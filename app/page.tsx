@@ -227,11 +227,11 @@ export default function Home() {
             .limit(3),
           supabase
             .from('combo_bets')
-            .select('id, tokens_won, diamonds_won, created_at, updated_at')
+            .select('id, tokens_won, diamonds_won, created_at, resolved_at')
             .eq('user_id', user.id)
             .eq('is_win', true)
-            .gt('tokens_staked', 0)
-            .order('updated_at', { ascending: false })
+            .gt('amount', 0)
+            .order('resolved_at', { ascending: false })
             .limit(3)
         ]);
 
