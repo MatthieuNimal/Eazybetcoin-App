@@ -80,9 +80,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
       console.log(`[Weekly Challenge] Found existing challenge ${existingChallenge.id} with ${matchesCount} matches`);
 
       if (matchesCount > 0) {
-        const { data: gridsCount } = await supabase
-          .from('challenge_grids')
-          .select('id', { count: 'exact' })
+        // CRITICAL: Count real participants from challenge_entries (source of truth)
+        const { count: participantsCount } = await supabase
+          .from('challenge_entries')
+          .select('*', { count: 'exact', head: true })
           .eq('challenge_id', existingChallenge.id);
 
         debugInfo.api_status = 'OK';
@@ -94,7 +95,7 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
           challenge: {
             ...existingChallenge,
             matches_count: matchesCount,
-            participants_count: gridsCount?.length || 0,
+            participants_count: participantsCount || 0,
           },
           debug: debugInfo,
           message: 'Challenge existant avec matchs figés',
@@ -110,9 +111,10 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
         if (!directError && directMatches && directMatches.length > 0) {
           console.log(`[Weekly Challenge] Found ${directMatches.length} matches via direct query`);
 
-          const { data: gridsCount } = await supabase
-            .from('challenge_grids')
-            .select('id', { count: 'exact' })
+          // CRITICAL: Count real participants from challenge_entries (source of truth)
+          const { count: participantsCount } = await supabase
+            .from('challenge_entries')
+            .select('*', { count: 'exact', head: true })
             .eq('challenge_id', existingChallenge.id);
 
           debugInfo.api_status = 'OK';
@@ -125,7 +127,7 @@ export async function getWeeklyChallenge(supabase: any): Promise<WeeklyChallenge
             challenge: {
               ...existingChallenge,
               matches_count: directMatches.length,
-              participants_count: gridsCount?.length || 0,
+              participants_count: participantsCount || 0,
             },
             debug: debugInfo,
             message: 'Challenge existant avec matchs récupérés',

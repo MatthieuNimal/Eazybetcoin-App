@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trophy, Users, ArrowRight, Clock, AlertCircle, XCircle, Crown, Flame, Target, Zap } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
@@ -45,6 +45,8 @@ export default function ChallengesPage() {
   const [loading, setLoading] = useState(true);
   const [debugInfo, setDebugInfo] = useState<DebugInfo | null>(null);
   const [apiStatus, setApiStatus] = useState<'OK' | 'ERROR' | 'NO_MATCHES' | null>(null);
+  const [participantsCount, setParticipantsCount] = useState<number>(0);
+  const realtimeChannelRef = useRef<any>(null);
 
   useEffect(() => {
     if (!user) {
@@ -54,6 +56,70 @@ export default function ChallengesPage() {
 
     fetchActiveChallenge();
   }, [user]);
+
+  // Realtime subscription for participants count updates
+  useEffect(() => {
+    if (!activeChallenge?.id) return;
+
+    const setupRealtimeSubscription = async () => {
+      const { supabase } = await import('@/lib/supabase-client');
+
+      if (realtimeChannelRef.current) {
+        await supabase.removeChannel(realtimeChannelRef.current);
+      }
+
+      console.log('[Challenges Page] Setting up realtime subscription for participants...');
+
+      const channel = supabase
+        .channel(`challenge-participants-${activeChallenge.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'challenge_entries',
+            filter: `challenge_id=eq.${activeChallenge.id}`,
+          },
+          (payload) => {
+            console.log('[Challenges Page] New participant joined:', payload);
+            // Increment participants count
+            setParticipantsCount((prev) => prev + 1);
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'DELETE',
+            schema: 'public',
+            table: 'challenge_entries',
+            filter: `challenge_id=eq.${activeChallenge.id}`,
+          },
+          (payload) => {
+            console.log('[Challenges Page] Participant left:', payload);
+            // Decrement participants count
+            setParticipantsCount((prev) => Math.max(0, prev - 1));
+          }
+        )
+        .subscribe((status) => {
+          console.log('[Challenges Page] Participants subscription status:', status);
+        });
+
+      realtimeChannelRef.current = channel;
+    };
+
+    setupRealtimeSubscription();
+
+    return () => {
+      const cleanup = async () => {
+        if (realtimeChannelRef.current) {
+          const { supabase } = await import('@/lib/supabase-client');
+          await supabase.removeChannel(realtimeChannelRef.current);
+          realtimeChannelRef.current = null;
+        }
+      };
+      cleanup();
+    };
+  }, [activeChallenge?.id]);
 
   const fetchActiveChallenge = async () => {
     try {
@@ -70,6 +136,10 @@ export default function ChallengesPage() {
         setActiveChallenge(data.challenge);
         setDebugInfo(data.debug);
         setApiStatus(data.debug?.api_status || null);
+        // Initialize participants count from API
+        if (data.challenge?.participants_count !== undefined) {
+          setParticipantsCount(data.challenge.participants_count);
+        }
       } else {
         console.error('[Challenges Page] Response not ok:', response.status);
         try {
@@ -205,7 +275,7 @@ export default function ChallengesPage() {
                         <span className="text-xs text-white/50 font-medium">Participants</span>
                       </div>
                       <div className="text-xl font-bold text-white">
-                        {activeChallenge.participants_count || 0}
+                        {participantsCount}
                       </div>
                     </div>
 
@@ -417,7 +487,7 @@ export default function ChallengesPage() {
                   <span className="text-xs text-white/50 font-medium">Participants</span>
                 </div>
                 <div className="text-xl font-bold text-white">
-                  {activeChallenge.participants_count || 0}
+                  {participantsCount}
                 </div>
               </div>
 
