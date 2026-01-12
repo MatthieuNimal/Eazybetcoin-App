@@ -51,54 +51,18 @@ export async function POST(request: NextRequest) {
       console.error('Profile fetch error:', profileError);
     }
 
-    // Process referral rewards on first login if applicable
-    let referralRewardResult = null;
-    if (profile?.referrer_id && !profile?.referral_reward_claimed) {
-      try {
-        const { data: rewardData, error: rewardError } = await supabase
-          .rpc('process_referral_rewards_on_login', { user_id: data.user.id });
-
-        if (rewardError) {
-          console.error('Referral reward processing error:', rewardError);
-        } else {
-          referralRewardResult = rewardData;
-          console.log('Referral rewards processed:', rewardData);
-        }
-      } catch (rewardErr) {
-        console.error('Exception processing referral rewards:', rewardErr);
-      }
-    }
-
-    // Fetch updated profile if rewards were processed
-    let updatedProfile = profile;
-    if (referralRewardResult?.success) {
-      const { data: freshProfile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .maybeSingle();
-
-      if (freshProfile) {
-        updatedProfile = freshProfile;
-      }
-    }
-
     return createSuccessResponse({
       message: 'Login successful',
       user: {
         id: data.user.id,
         email: data.user.email,
-        username: updatedProfile?.username,
-        tokens: updatedProfile?.tokens,
-        diamonds: updatedProfile?.diamonds,
-        has_seen_tutorial: updatedProfile?.has_seen_tutorial || false,
+        username: profile?.username,
+        tokens: profile?.tokens,
+        diamonds: profile?.diamonds,
+        has_seen_tutorial: profile?.has_seen_tutorial || false,
       },
       session: data.session,
       access_token: data.session.access_token,
-      referralReward: referralRewardResult?.success ? {
-        awarded: true,
-        message: `Bienvenue! Tu as reçu 10 💎 grâce à ton parrain ${referralRewardResult.referrer_username}!`
-      } : null,
     });
 
   } catch (error: any) {

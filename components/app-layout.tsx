@@ -6,7 +6,9 @@ import { HeaderCoins } from '@/components/header-coins';
 import { BottomNav } from '@/components/bottom-nav';
 import { FloatingButton } from '@/components/floating-button';
 import { TapToEarnModal } from '@/components/tap-to-earn-modal';
+import { ReferralRewardModal } from '@/components/referral-reward-modal';
 import { useNavigationStore, useBetSlipUIStore, useBetStore } from '@/lib/store';
+import { useAuth } from '@/lib/auth-context';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -14,15 +16,23 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [referralModalOpen, setReferralModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const { activeHomeTab } = useNavigationStore();
   const { isExpanded } = useBetSlipUIStore();
   const { selections } = useBetStore();
+  const { hasUnclaimedReferralReward } = useAuth();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (mounted && hasUnclaimedReferralReward) {
+      setReferralModalOpen(true);
+    }
+  }, [mounted, hasUnclaimedReferralReward]);
 
   const shouldShowFloatingButton = 
     mounted &&
@@ -46,6 +56,10 @@ export function AppLayout({ children }: AppLayoutProps) {
       )}
       <BottomNav />
       <TapToEarnModal open={modalOpen} onOpenChange={setModalOpen} />
+      <ReferralRewardModal
+        open={referralModalOpen}
+        onClose={() => setReferralModalOpen(false)}
+      />
     </>
   );
 }
