@@ -161,13 +161,6 @@ export default function AuthPage() {
         </div>
 
         <div className="bg-[#1C2128]/80 backdrop-blur-sm rounded-2xl p-8 shadow-2xl border border-[#30363D]">
-          {referrerId && (
-            <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/30">
-              <p className="text-green-400 text-sm font-semibold text-center">
-                🎉 Vous avez été parrainé! Vous et votre parrain recevrez 10 💎 chacun
-              </p>
-            </div>
-          )}
           <div className="flex gap-2 mb-8">
             <button
               onClick={() => setMode('login')}
