@@ -51,23 +51,8 @@ export async function POST(request: NextRequest) {
       console.error('Profile fetch error:', profileError);
     }
 
-    // Process referral rewards on first login (if applicable)
-    let referralRewardMessage = '';
-    if (profile && !profile.referral_reward_claimed && profile.referrer_id) {
-      try {
-        const { data: rewardResult, error: rewardError } = await supabase
-          .rpc('process_referral_rewards_on_login', { p_user_id: data.user.id });
-
-        if (!rewardError && rewardResult?.success) {
-          referralRewardMessage = ' 🎉 Toi et ton parrain avez reçu 10💎 chacun !';
-        }
-      } catch (rewardError) {
-        console.error('Referral reward error:', rewardError);
-      }
-    }
-
     return createSuccessResponse({
-      message: 'Connexion réussie' + referralRewardMessage,
+      message: 'Login successful',
       user: {
         id: data.user.id,
         email: data.user.email,

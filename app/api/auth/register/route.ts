@@ -39,20 +39,14 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Cet e-mail est déjà utilisé.', 400);
     }
 
-    // Check for referrer code from query params or request body
-    const url = new URL(request.url);
-    const referrerCode = url.searchParams.get('ref') || body.referrerId;
-
-    // Create user account with email confirmation enabled
+    // Create user account
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           username,
-          referrer_id: referrerCode || null,
         },
-        emailRedirectTo: `${url.origin}/auth`,
       },
     });
 
@@ -67,15 +61,13 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Failed to create user', 500);
     }
 
-    // Return success message instructing user to confirm email
     return createSuccessResponse({
-      message: 'Inscription réussie ! Vérifie ta boîte mail pour confirmer ton adresse email.',
+      message: 'User registered successfully',
       user: {
         id: data.user.id,
         email: data.user.email,
       },
-      emailConfirmationRequired: true,
-      hasReferrer: !!referrerCode,
+      session: data.session,
     }, 201);
 
   } catch (error: any) {

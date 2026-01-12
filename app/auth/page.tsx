@@ -108,19 +108,6 @@ export default function AuthPage() {
           localStorage.removeItem('referralLink');
           setIsReferralValid(false);
 
-          // Check if email confirmation is required
-          if (result.data.emailConfirmationRequired) {
-            setSuccess('✉️ Inscription réussie ! Un email de confirmation a été envoyé à ' + email + '. Clique sur le lien dans l\'email pour activer ton compte.');
-            setIsLoading(false);
-            // Switch to login mode after 5 seconds
-            setTimeout(() => {
-              setMode('login');
-              setSuccess('');
-            }, 5000);
-            return;
-          }
-
-          // If no email confirmation required (should not happen now but kept for safety)
           if (finalReferrerId) {
             setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
           } else {
