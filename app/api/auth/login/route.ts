@@ -51,15 +51,40 @@ export async function POST(request: NextRequest) {
       console.error('Profile fetch error:', profileError);
     }
 
+    // Process referral rewards on first login if applicable
+    try {
+      const { data: rewardResult, error: rewardError } = await supabase.rpc(
+        'process_referral_rewards_on_login',
+        { p_user_id: data.user.id }
+      );
+
+      if (rewardError) {
+        console.error('Referral reward processing error:', rewardError);
+      } else if (rewardResult?.success) {
+        console.log('Referral rewards processed:', rewardResult);
+      }
+    } catch (rewardErr) {
+      console.error('Referral reward exception:', rewardErr);
+    }
+
+    // Fetch profile again after potential reward processing
+    const { data: updatedProfile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    const finalProfile = updatedProfile || profile;
+
     return createSuccessResponse({
       message: 'Login successful',
       user: {
         id: data.user.id,
         email: data.user.email,
-        username: profile?.username,
-        tokens: profile?.tokens,
-        diamonds: profile?.diamonds,
-        has_seen_tutorial: profile?.has_seen_tutorial || false,
+        username: finalProfile?.username,
+        tokens: finalProfile?.tokens,
+        diamonds: finalProfile?.diamonds,
+        has_seen_tutorial: finalProfile?.has_seen_tutorial || false,
       },
       session: data.session,
       access_token: data.session.access_token,
