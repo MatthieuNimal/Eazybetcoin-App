@@ -19,10 +19,21 @@ export async function POST(request: NextRequest) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+    console.log('[Create Profile API] Environment check:', {
+      SUPABASE_URL_present: !!supabaseUrl,
+      SERVICE_ROLE_KEY_present: !!supabaseServiceKey,
+      SUPABASE_URL_value: supabaseUrl ? `${supabaseUrl.substring(0, 30)}...` : 'undefined',
+      SERVICE_ROLE_KEY_length: supabaseServiceKey?.length || 0
+    });
+
     if (!supabaseUrl || !supabaseServiceKey) {
-      console.error('[Create Profile API] Missing Supabase credentials');
+      const missingVars = [];
+      if (!supabaseUrl) missingVars.push('NEXT_PUBLIC_SUPABASE_URL');
+      if (!supabaseServiceKey) missingVars.push('SUPABASE_SERVICE_ROLE_KEY');
+
+      console.error('[Create Profile API] Missing environment variables:', missingVars.join(', '));
       return NextResponse.json(
-        { error: 'Server configuration error' },
+        { error: `Server configuration error: Missing ${missingVars.join(', ')}` },
         { status: 500 }
       );
     }
