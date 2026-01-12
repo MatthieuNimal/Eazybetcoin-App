@@ -225,29 +225,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (!profileCheck) {
-        console.warn('[signUp] Profile NOT created by trigger, creating fallback profile...');
+        console.warn('[signUp] Profile NOT created by trigger, creating fallback profile via API...');
         try {
-          const { error: insertError } = await supabase
-            .from('profiles')
-            .insert({
-              id: data.user.id,
+          const response = await fetch('/api/auth/create-profile', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              userId: data.user.id,
               username,
-              tokens: 1000,
-              diamonds: 10,
-              daily_bet_tickets: 5,
-              referrer_id: referrerId || null,
-            });
+              referrerId: referrerId || null,
+            }),
+          });
 
-          if (insertError) {
-            console.error('[signUp] Fallback profile creation failed:', insertError);
-            if (!insertError.message.includes('duplicate key')) {
-              return { error: 'User created but profile setup failed. Please contact support.' };
-            }
-          } else {
-            console.log('[signUp] Fallback profile created successfully');
+          const result = await response.json();
+
+          if (!response.ok) {
+            console.error('[signUp] API fallback profile creation failed:', result);
+            return { error: 'User created but profile setup failed. Please contact support.' };
           }
+
+          console.log('[signUp] Fallback profile created successfully via API');
         } catch (insertErr: any) {
           console.error('[signUp] Exception during fallback profile creation:', insertErr);
+          return { error: 'User created but profile setup failed. Please contact support.' };
         }
       } else {
         console.log('[signUp] Profile exists (created by trigger)');
