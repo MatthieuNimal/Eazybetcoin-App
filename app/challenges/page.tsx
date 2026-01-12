@@ -14,6 +14,7 @@ interface Challenge {
   sport: string;
   start_date: string;
   end_date: string;
+  prize_pool: number;
   status: string;
   participants_count: number;
   matches_count?: number;
@@ -249,19 +250,19 @@ export default function ChallengesPage() {
                     </div>
                   </div>
 
-                  <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-cyan-500/10 border border-purple-500/30 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/20 rounded-full blur-2xl" />
+                  <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
                     <div className="relative">
                       <div className="flex items-center justify-center gap-2 mb-3">
-                        <Target size={24} className="text-purple-400" />
-                        <span className="text-purple-400 text-sm font-bold uppercase tracking-wider">Système de Points</span>
+                        <Trophy size={24} className="text-amber-400" />
+                        <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte hebdomadaire</span>
                       </div>
                       <div className="text-center">
-                        <div className="text-white/90 text-sm mb-2">
-                          Accumule des points en pronostiquant correctement les résultats
+                        <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
+                          {activeChallenge.prize_pool} €
                         </div>
                         <p className="text-white/60 text-xs">
-                          Monte au classement et deviens le meilleur pronostiqueur
+                          À remporter pour les meilleurs pronostiqueurs
                         </p>
                       </div>
                     </div>
@@ -301,7 +302,7 @@ export default function ChallengesPage() {
 
                   <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl text-center">
                     <p className="text-white/80 text-sm font-medium">
-                      Rejoins le challenge et grimpe au classement !
+                      Rejoins le challenge et tente de remporter la cagnotte !
                     </p>
                   </div>
                 </div>
@@ -325,7 +326,7 @@ export default function ChallengesPage() {
                 </h2>
 
                 <p className="text-white/80 text-base mb-6 leading-relaxed max-w-md mx-auto">
-                  Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et accumulez des points pour monter au classement.
+                  Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et participez pour remporter la cagnotte.
                 </p>
 
                 <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 border border-purple-500/30">
@@ -334,7 +335,7 @@ export default function ChallengesPage() {
                       <Trophy size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-white font-semibold text-sm">Challenges hebdomadaires exclusifs</p>
-                        <p className="text-white/60 text-xs">Compétition d'élite avec classement par points</p>
+                        <p className="text-white/60 text-xs">Compétition d'élite avec cagnotte à gagner</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
@@ -457,23 +458,23 @@ export default function ChallengesPage() {
                 </h2>
               </div>
               <p className="text-white/70 text-sm leading-relaxed">
-                Pronostique les matchs de la semaine et grimpe au classement avec le système de points
+                Pronostique les matchs de la semaine et grimpe au classement pour remporter la cagnotte
               </p>
             </div>
 
-            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-cyan-500/10 border border-purple-500/30 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/20 rounded-full blur-2xl" />
+            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
               <div className="relative">
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <Target size={24} className="text-purple-400" />
-                  <span className="text-purple-400 text-sm font-bold uppercase tracking-wider">Système de Points</span>
+                  <Trophy size={24} className="text-amber-400" />
+                  <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
                 </div>
                 <div className="text-center">
-                  <div className="text-white/90 text-sm mb-2">
-                    Accumule des points en pronostiquant correctement les résultats
+                  <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
+                    {activeChallenge.prize_pool} €
                   </div>
                   <p className="text-white/60 text-xs">
-                    Monte au classement et deviens le meilleur pronostiqueur
+                    Plus tu montes au classement, plus ta récompense est élevée
                   </p>
                 </div>
               </div>

@@ -164,19 +164,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: {
           data: metadata,
-          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
         },
       });
 
       if (error) {
         return { error: error.message };
-      }
-
-      if (data.user && !data.session) {
-        return {
-          error: 'Inscription réussie ! Veuillez vérifier votre email pour confirmer votre compte. Si vous ne recevez pas d\'email, contactez un administrateur.',
-          data: { user: data.user }
-        };
       }
 
       if (data.user) {

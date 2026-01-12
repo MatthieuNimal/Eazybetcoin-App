@@ -16,6 +16,8 @@ interface Challenge {
   sport: string;
   start_date: string;
   end_date: string;
+  prize_pool: number;
+  prize_distribution: any;
   rules: string;
   status: string;
 }

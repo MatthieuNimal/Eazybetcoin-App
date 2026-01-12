@@ -37,51 +37,18 @@ export async function POST(request: NextRequest) {
 
     // Check if email is confirmed
     if (!data.user.email_confirmed_at) {
-      console.log('[Login] Email not confirmed for user:', data.user.id);
       return createErrorResponse('⚠️ Confirme ton adresse email avant de pouvoir te connecter. Vérifie ta boîte mail.', 403);
     }
 
-    console.log('[Login] Email confirmed, fetching profile for user:', data.user.id);
-
     // Get user profile
-    let { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', data.user.id)
       .maybeSingle();
 
     if (profileError) {
-      console.error('[Login] Profile fetch error:', profileError);
-    }
-
-    if (!profile) {
-      console.log('[Login] No profile found, creating default profile for user:', data.user.id);
-
-      const username = data.user.user_metadata?.username || data.user.email?.split('@')[0] || 'user';
-
-      const { data: newProfile, error: createError } = await supabase
-        .from('profiles')
-        .insert({
-          id: data.user.id,
-          username: username,
-          tokens: 1000,
-          diamonds: 0,
-          total_bets: 0,
-          won_bets: 0,
-          role: 'user',
-          has_seen_tutorial: false,
-          referrer_id: data.user.user_metadata?.referrer_id || null,
-          is_premium: false,
-        })
-        .select()
-        .single();
-
-      if (createError) {
-        console.error('[Login] Failed to create profile:', createError);
-      } else {
-        console.log('[Login] Profile created successfully');
-        profile = newProfile;
-      }
+      console.error('Profile fetch error:', profileError);
     }
 
     return createSuccessResponse({

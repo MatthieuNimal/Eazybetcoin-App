@@ -47,15 +47,7 @@ export async function POST(request: NextRequest) {
         data: {
           username,
         },
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
       },
-    });
-
-    console.log('[Register] User signup result:', {
-      userId: data.user?.id,
-      hasSession: !!data.session,
-      emailConfirmed: !!data.user?.email_confirmed_at,
-      error: error?.message
     });
 
     if (error) {
@@ -67,17 +59,6 @@ export async function POST(request: NextRequest) {
 
     if (!data.user) {
       return createErrorResponse('Failed to create user', 500);
-    }
-
-    if (!data.session) {
-      return createSuccessResponse({
-        message: 'Inscription réussie ! Un email de confirmation a été envoyé. Vérifie ta boîte mail pour confirmer ton compte.',
-        user: {
-          id: data.user.id,
-          email: data.user.email,
-        },
-        requiresEmailConfirmation: true,
-      }, 201);
     }
 
     return createSuccessResponse({

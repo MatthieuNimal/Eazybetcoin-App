@@ -21,43 +21,15 @@ export default function AuthPage() {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [referrerId, setReferrerId] = useState<string | null>(null);
-  const [isReferralValid, setIsReferralValid] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, signUp } = useAuth();
 
   useEffect(() => {
-    const confirmed = searchParams.get('confirmed');
-    if (confirmed === '1') {
-      setSuccess('Email confirmé avec succès ! Tu peux maintenant te connecter.');
-    }
-
-    const urlError = searchParams.get('error');
-    if (urlError) {
-      setError(decodeURIComponent(urlError));
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    // Récupérer le lien de parrainage depuis localStorage au chargement
-    const savedReferralLink = localStorage.getItem('referralLink');
-    if (savedReferralLink) {
-      setReferralLink(savedReferralLink);
-      // Valider le lien sauvegardé
-      const extractedId = extractReferrerIdFromLink(savedReferralLink);
-      setIsReferralValid(!!extractedId);
-    }
-
     const ref = searchParams.get('ref');
     if (ref) {
       setReferrerId(ref);
       setMode('signup');
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      const newReferralLink = `${baseUrl}/auth?ref=${ref}`;
-      setReferralLink(newReferralLink);
-      setIsReferralValid(true);
-      // Sauvegarder dans localStorage pour ne jamais perdre la valeur
-      localStorage.setItem('referralLink', newReferralLink);
     }
   }, [searchParams]);
 
@@ -116,10 +88,6 @@ export default function AuthPage() {
         result = await signUp(email, password, username, finalReferrerId);
 
         if (!result.error && result.data?.user?.id) {
-          // Nettoyer le localStorage après inscription réussie
-          localStorage.removeItem('referralLink');
-          setIsReferralValid(false);
-
           if (finalReferrerId) {
             setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
           } else {
@@ -193,6 +161,13 @@ export default function AuthPage() {
         </div>
 
         <div className="bg-[#1C2128]/80 backdrop-blur-sm rounded-2xl p-8 shadow-2xl border border-[#30363D]">
+          {referrerId && (
+            <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/30">
+              <p className="text-green-400 text-sm font-semibold text-center">
+                🎉 Vous avez été parrainé! Vous et votre parrain recevrez 10 💎 chacun
+              </p>
+            </div>
+          )}
           <div className="flex gap-2 mb-8">
             <button
               onClick={() => setMode('login')}
@@ -292,55 +267,21 @@ export default function AuthPage() {
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="referralLink" className="block text-white font-bold mb-2 text-sm">
-                    Lien de parrainage <span className="text-white/50 font-normal">(optionnel)</span>
-                  </label>
-                  <div className="relative">
+                {!referrerId && (
+                  <div>
+                    <label htmlFor="referralLink" className="block text-white font-bold mb-2 text-sm">
+                      Lien de parrainage <span className="text-white/50 font-normal">(optionnel)</span>
+                    </label>
                     <input
                       id="referralLink"
                       type="text"
                       value={referralLink}
-                      onChange={(e) => {
-                        const newValue = e.target.value;
-                        setReferralLink(newValue);
-
-                        // Valider le lien en temps réel
-                        if (newValue.trim()) {
-                          const extractedId = extractReferrerIdFromLink(newValue);
-                          setIsReferralValid(!!extractedId);
-                          localStorage.setItem('referralLink', newValue);
-                        } else {
-                          setIsReferralValid(false);
-                          localStorage.removeItem('referralLink');
-                        }
-                      }}
-                      placeholder="https://eazybetcoin.netlify.app/auth?ref=..."
-                      className={`w-full px-4 py-3 pr-12 bg-[#0D1117] border rounded-lg text-white placeholder-white/40 focus:outline-none transition-all ${
-                        isReferralValid
-                          ? 'border-green-500 focus:border-green-500 focus:ring-2 focus:ring-green-500/20'
-                          : 'border-[#30363D] focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20'
-                      }`}
+                      onChange={(e) => setReferralLink(e.target.value)}
+                      placeholder="https://eazybetcoin.app/auth?ref=..."
+                      className="w-full px-4 py-3 bg-[#0D1117] border border-[#30363D] rounded-lg text-white placeholder-white/40 focus:outline-none focus:border-[#C1322B] focus:ring-2 focus:ring-[#C1322B]/20 transition-all"
                     />
-                    {isReferralValid && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <svg
-                          className="w-6 h-6 text-green-500"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
-                      </div>
-                    )}
                   </div>
-                </div>
+                )}
               </>
             )}
 
