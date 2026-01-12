@@ -143,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (tempProfile?.referrer_id && !tempProfile?.referral_reward_claimed) {
             const { data: rewardData, error: rewardError } = await supabase
-              .rpc('process_referral_rewards_on_login', { p_user_id: data.user.id });
+              .rpc('process_referral_rewards_on_login', { user_id: data.user.id });
 
             if (!rewardError && rewardData?.success) {
               console.log('Referral rewards processed on login:', rewardData);

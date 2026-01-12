@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     if (profile?.referrer_id && !profile?.referral_reward_claimed) {
       try {
         const { data: rewardData, error: rewardError } = await supabase
-          .rpc('process_referral_rewards_on_login', { p_user_id: data.user.id });
+          .rpc('process_referral_rewards_on_login', { user_id: data.user.id });
 
         if (rewardError) {
           console.error('Referral reward processing error:', rewardError);
