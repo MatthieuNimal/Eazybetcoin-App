@@ -155,64 +155,150 @@ export default function ChallengesPage() {
     // Show premium paywall first if user is not premium
     if (!isPremium()) {
       return (
-        <div className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-red-500/10 rounded-3xl blur-xl" />
+        <div className="space-y-6">
+          {activeChallenge && (
+            <div className="relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 rounded-3xl blur-xl" />
 
-          <div className="relative glassmorphism border-2 border-amber-500/50 rounded-3xl p-10 text-center bg-gradient-to-br from-amber-500/5 via-orange-500/5 to-red-500/5">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
+              <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-8">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
 
-            <div className="relative">
-              <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
-                <Crown size={48} className="text-white" />
-              </div>
-
-              <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 mb-3">
-                Premium Requis
-              </h2>
-
-              <p className="text-white/80 text-base mb-6 leading-relaxed max-w-md mx-auto">
-                Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et tentez de remporter la cagnotte hebdomadaire.
-              </p>
-
-              <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 border border-purple-500/30">
-                <div className="space-y-3 text-left max-w-sm mx-auto">
-                  <div className="flex items-start gap-3">
-                    <Trophy size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-white font-semibold text-sm">Challenges hebdomadaires exclusifs</p>
-                      <p className="text-white/60 text-xs">Compétition d'élite avec cagnotte à gagner</p>
+                <div className="relative">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+                        <Flame size={24} className="text-white" />
+                      </div>
+                      <div>
+                        <div className="text-amber-400 text-xs font-bold uppercase tracking-wide">Challenge de la semaine</div>
+                        <div className="text-white font-bold text-lg">{activeChallenge.name}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-emerald-400 text-xs font-semibold">EN COURS</span>
                     </div>
                   </div>
-                  <div className="flex items-start gap-3">
-                    <Target size={20} className="text-purple-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-white font-semibold text-sm">Classement en temps réel</p>
-                      <p className="text-white/60 text-xs">Suivi instantané de ta progression</p>
+
+                  <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
+                    <div className="relative">
+                      <div className="flex items-center justify-center gap-2 mb-3">
+                        <Trophy size={24} className="text-amber-400" />
+                        <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte hebdomadaire</span>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
+                          {activeChallenge.prize_pool} €
+                        </div>
+                        <p className="text-white/60 text-xs">
+                          À remporter pour les meilleurs pronostiqueurs
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-start gap-3">
-                    <Zap size={20} className="text-orange-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-white font-semibold text-sm">Récompenses premium</p>
-                      <p className="text-white/60 text-xs">Gagne des prix en cash chaque semaine</p>
+
+                  <div className="grid grid-cols-3 gap-3 mb-6">
+                    <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
+                      <div className="flex items-center justify-center gap-1.5 mb-2">
+                        <Users size={16} className="text-blue-400" />
+                        <span className="text-xs text-white/50 font-medium">Participants</span>
+                      </div>
+                      <div className="text-xl font-bold text-white">
+                        {activeChallenge.participants_count || 0}
+                      </div>
                     </div>
+
+                    <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
+                      <div className="flex items-center justify-center gap-1.5 mb-2">
+                        <Target size={16} className="text-purple-400" />
+                        <span className="text-xs text-white/50 font-medium">Matchs</span>
+                      </div>
+                      <div className="text-xl font-bold text-white">
+                        {activeChallenge.matches_count || 0}
+                      </div>
+                    </div>
+
+                    <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
+                      <div className="flex items-center justify-center gap-1.5 mb-2">
+                        <Clock size={16} className="text-red-400" />
+                        <span className="text-xs text-white/50 font-medium">Fin dans</span>
+                      </div>
+                      <div className="flex items-center justify-center">
+                        <ChallengeCountdown endDate={activeChallenge.end_date} compact />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl text-center">
+                    <p className="text-white/80 text-sm font-medium">
+                      Rejoins le challenge et tente de remporter la cagnotte !
+                    </p>
                   </div>
                 </div>
               </div>
+            </div>
+          )}
 
-              <button
-                onClick={() => router.push('/profil')}
-                className="px-12 py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/40 transition-all active:scale-95 group relative overflow-hidden inline-flex items-center gap-3"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-                <Crown size={24} className="relative" />
-                <span className="relative">Devenir Premium</span>
-                <ArrowRight size={20} className="relative transition-all group-hover:translate-x-1" />
-              </button>
+          <div className="relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-red-500/10 rounded-3xl blur-xl" />
 
-              <p className="text-white/40 text-xs mt-6">
-                Rejoins l'élite des pronostiqueurs EazyBet
-              </p>
+            <div className="relative glassmorphism border-2 border-amber-500/50 rounded-3xl p-10 text-center bg-gradient-to-br from-amber-500/5 via-orange-500/5 to-red-500/5">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
+
+              <div className="relative">
+                <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
+                  <Crown size={48} className="text-white" />
+                </div>
+
+                <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 mb-3">
+                  Premium Requis
+                </h2>
+
+                <p className="text-white/80 text-base mb-6 leading-relaxed max-w-md mx-auto">
+                  Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et participez pour remporter la cagnotte.
+                </p>
+
+                <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 border border-purple-500/30">
+                  <div className="space-y-3 text-left max-w-sm mx-auto">
+                    <div className="flex items-start gap-3">
+                      <Trophy size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-white font-semibold text-sm">Challenges hebdomadaires exclusifs</p>
+                        <p className="text-white/60 text-xs">Compétition d'élite avec cagnotte à gagner</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Target size={20} className="text-purple-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-white font-semibold text-sm">Classement en temps réel</p>
+                        <p className="text-white/60 text-xs">Suivi instantané de ta progression</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Zap size={20} className="text-orange-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-white font-semibold text-sm">Récompenses premium</p>
+                        <p className="text-white/60 text-xs">Gagne des prix en cash chaque semaine</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => router.push('/profil')}
+                  className="px-12 py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/40 transition-all active:scale-95 group relative overflow-hidden inline-flex items-center gap-3"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                  <Crown size={24} className="relative" />
+                  <span className="relative">Devenir Premium</span>
+                  <ArrowRight size={20} className="relative transition-all group-hover:translate-x-1" />
+                </button>
+
+                <p className="text-white/40 text-xs mt-6">
+                  Rejoins l'élite des pronostiqueurs EazyBet
+                </p>
+              </div>
             </div>
           </div>
         </div>
