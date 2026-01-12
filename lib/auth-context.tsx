@@ -10,7 +10,6 @@ interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
-  hasUnclaimedReferralReward: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
   signOut: () => Promise<void>;
@@ -24,7 +23,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hasUnclaimedReferralReward, setHasUnclaimedReferralReward] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchProfile = useCallback(async (userId: string, forceRefresh: boolean = false, useCache: boolean = true) => {
@@ -62,10 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // CRITICAL: Store userId with cached data
         useCacheStore.getState().setProfileCache(data, userId);
         console.log('[fetchProfile] Profile state and cache updated');
-
-        // Check if user has unclaimed referral reward
-        const hasUnclaimed = !!(data.referrer_id && !data.referral_reward_claimed);
-        setHasUnclaimedReferralReward(hasUnclaimed);
       } else {
         console.log('[fetchProfile] No profile data returned for user:', userId);
       }
@@ -192,7 +186,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
-    setHasUnclaimedReferralReward(false);
     // CRITICAL: Clear all caches to prevent profile leaking between sessions
     useCacheStore.getState().clearCache();
     sessionStorage.removeItem('eazybet_session_active');
@@ -200,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, hasUnclaimedReferralReward, signIn, signUp, signOut, refreshProfile, updateTokensOptimistic }}>
+    <AuthContext.Provider value={{ user, profile, loading, signIn, signUp, signOut, refreshProfile, updateTokensOptimistic }}>
       {children}
     </AuthContext.Provider>
   );
