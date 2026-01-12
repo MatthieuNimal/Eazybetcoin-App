@@ -226,6 +226,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!profileCheck) {
         console.warn('[signUp] Profile NOT created by trigger, creating fallback profile via API...');
+
+        if (!data.session?.access_token) {
+          console.error('[signUp] No session available to create profile. User needs to confirm email first.');
+          return {
+            error: null,
+            data: { user: data.user }
+          };
+        }
+
         try {
           const response = await fetch('/api/auth/create-profile', {
             method: 'POST',
@@ -236,6 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               userId: data.user.id,
               username,
               referrerId: referrerId || null,
+              accessToken: data.session.access_token,
             }),
           });
 

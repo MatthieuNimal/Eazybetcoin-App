@@ -4,9 +4,9 @@ import { createClient } from '@supabase/supabase-js';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, username, referrerId } = body;
+    const { userId, username, referrerId, accessToken } = body;
 
-    console.log('[Create Profile API] Request received:', { userId, username, hasReferrerId: !!referrerId });
+    console.log('[Create Profile API] Request received:', { userId, username, hasReferrerId: !!referrerId, hasAccessToken: !!accessToken });
 
     if (!userId || !username) {
       console.error('[Create Profile API] Missing required fields');
@@ -16,48 +16,55 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!accessToken) {
+      console.error('[Create Profile API] Missing access token');
+      return NextResponse.json(
+        { error: 'Access token is required' },
+        { status: 401 }
+      );
+    }
+
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     console.log('[Create Profile API] Environment check:', {
       SUPABASE_URL_present: !!supabaseUrl,
-      SERVICE_ROLE_KEY_present: !!supabaseServiceKey,
-      SUPABASE_URL_value: supabaseUrl ? `${supabaseUrl.substring(0, 30)}...` : 'undefined',
-      SERVICE_ROLE_KEY_length: supabaseServiceKey?.length || 0
+      SUPABASE_ANON_KEY_present: !!supabaseAnonKey
     });
 
-    if (!supabaseUrl || !supabaseServiceKey) {
-      const missingVars = [];
-      if (!supabaseUrl) missingVars.push('NEXT_PUBLIC_SUPABASE_URL');
-      if (!supabaseServiceKey) missingVars.push('SUPABASE_SERVICE_ROLE_KEY');
-
-      console.error('[Create Profile API] Missing environment variables:', missingVars.join(', '));
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error('[Create Profile API] Missing environment variables');
       return NextResponse.json(
-        { error: `Server configuration error: Missing ${missingVars.join(', ')}` },
+        { error: 'Server configuration error' },
         { status: 500 }
       );
     }
 
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,
       },
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
     });
 
-    console.log('[Create Profile API] Verifying user exists in auth.users...');
-    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.getUserById(userId);
+    console.log('[Create Profile API] Verifying user session...');
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(accessToken);
 
-    if (authError || !authUser) {
-      console.error('[Create Profile API] User not found in auth.users:', authError);
+    if (userError || !user || user.id !== userId) {
+      console.error('[Create Profile API] Invalid session or user mismatch:', userError);
       return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
+        { error: 'Unauthorized' },
+        { status: 401 }
       );
     }
 
-    console.log('[Create Profile API] User verified, checking if profile already exists...');
-    const { data: existingProfile } = await supabaseAdmin
+    console.log('[Create Profile API] Session verified, checking if profile already exists...');
+    const { data: existingProfile } = await supabaseClient
       .from('profiles')
       .select('id')
       .eq('id', userId)
@@ -72,8 +79,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    console.log('[Create Profile API] Creating profile...');
-    const { data: newProfile, error: insertError } = await supabaseAdmin
+    console.log('[Create Profile API] Creating profile with user session...');
+    const { data: newProfile, error: insertError } = await supabaseClient
       .from('profiles')
       .insert({
         id: userId,
