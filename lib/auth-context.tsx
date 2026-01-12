@@ -11,7 +11,7 @@ interface AuthContextType {
   profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null } }>;
+  signUp: (email: string, password: string, username: string, referrerId?: string | null) => Promise<{ error: string | null; data?: { user: User | null; emailConfirmationRequired?: boolean; hasReferrer?: boolean } }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateTokensOptimistic: (amount: number) => void;
@@ -164,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: {
           data: metadata,
+          emailRedirectTo: `${window.location.origin}/auth`,
         },
       });
 
@@ -171,12 +172,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: error.message };
       }
 
-      if (data.user) {
+      // Check if email confirmation is required
+      const emailConfirmationRequired = !data.user?.email_confirmed_at;
+
+      // Only fetch profile if email is already confirmed (should not happen with new system)
+      if (data.user && data.user.email_confirmed_at) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         await fetchProfile(data.user.id);
       }
 
-      return { error: null, data: { user: data.user } };
+      return {
+        error: null,
+        data: {
+          user: data.user,
+          emailConfirmationRequired,
+          hasReferrer: !!referrerId,
+        }
+      };
     } catch (err: any) {
       return { error: err.message || 'An error occurred during sign up' };
     }
