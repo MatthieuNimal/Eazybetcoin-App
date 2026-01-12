@@ -106,37 +106,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        await fetchProfile(session.user.id);
-
-        // If user just confirmed their email, complete referral
-        if (event === 'USER_UPDATED' && session.user.email_confirmed_at) {
-          try {
-            const { data: { session: currentSession } } = await supabase.auth.getSession();
-            if (currentSession?.access_token) {
-              await fetch('/api/referrals/complete', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${currentSession.access_token}`,
-                },
-              });
-              // Refresh profile to get updated diamonds
-              await fetchProfile(session.user.id, true, false);
-            }
-          } catch (error) {
-            console.error('Error completing referral:', error);
-          }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      (async () => {
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          await fetchProfile(session.user.id);
+        } else {
+          setProfile(null);
         }
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
+        setLoading(false);
+      })();
     });
 
     return () => subscription.unsubscribe();
-  }, [fetchProfile]);
+  }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
