@@ -108,11 +108,7 @@ export default function AuthPage() {
           localStorage.removeItem('referralLink');
           setIsReferralValid(false);
 
-          if (finalReferrerId) {
-            setSuccess('Inscription réussie 🎉 Vous et votre parrain avez reçu 10💎 et êtes maintenant amis !');
-          } else {
-            setSuccess('Inscription réussie 🎉');
-          }
+          setSuccess('Inscription réussie 🎉 Vérifie ton email pour confirmer ton compte !');
 
           setTimeout(() => {
             router.push('/');

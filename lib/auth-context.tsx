@@ -133,6 +133,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (data.user) {
+        // Process referral rewards on first login if applicable
+        try {
+          const { data: tempProfile } = await supabase
+            .from('profiles')
+            .select('referrer_id, referral_reward_claimed')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
+          if (tempProfile?.referrer_id && !tempProfile?.referral_reward_claimed) {
+            const { data: rewardData, error: rewardError } = await supabase
+              .rpc('process_referral_rewards_on_login', { user_id: data.user.id });
+
+            if (!rewardError && rewardData?.success) {
+              console.log('Referral rewards processed on login:', rewardData);
+            }
+          }
+        } catch (rewardErr) {
+          console.error('Exception processing referral rewards:', rewardErr);
+        }
+
         await fetchProfile(data.user.id);
       }
 
