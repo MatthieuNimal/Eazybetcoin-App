@@ -91,18 +91,6 @@ export function BetSlip() {
   const profit = totalWin - betAmount;
   const diamondsBonus = currency === 'tokens' ? Math.floor(profit * 0.01) : 0;
 
-  // Log du type de pari à chaque changement
-  useEffect(() => {
-    if (selections.length > 0) {
-      console.log('[BetSlip] Type de pari:', {
-        selectionsCount: selections.length,
-        type: isCombo ? '🎯 COMBO BET' : '📌 SIMPLE BET',
-        totalOdds: isCombo ? comboTotalOdds.toFixed(2) : singleOdds.toFixed(2),
-        matches: selections.map(s => `${s.match.homeTeam} vs ${s.match.awayTeam}`)
-      });
-    }
-  }, [selections.length, isCombo]);
-
   const handlePlaceBet = async () => {
     if (!betAmount || betAmount <= 0 || betAmount > availableBalance || isPlacing) {
       console.log('[BetSlip] Cannot place bet:', { betAmount, availableBalance, isPlacing });
