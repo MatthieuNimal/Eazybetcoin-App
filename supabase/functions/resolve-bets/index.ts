@@ -115,6 +115,26 @@ Deno.serve(async (req: Request) => {
               }
             );
 
+            // Log diamond gain to daily leaderboard
+            if (diamondsRewarded > 0) {
+              await fetch(
+                `${supabaseUrl}/rest/v1/rpc/log_diamond_gain`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "apikey": supabaseAnonKey,
+                    "Authorization": `Bearer ${supabaseAnonKey}`,
+                  },
+                  body: JSON.stringify({
+                    p_user_id: bet.user_id,
+                    p_amount: diamondsRewarded,
+                    p_source: 'bet_win'
+                  }),
+                }
+              );
+            }
+
             await fetch(
               `${supabaseUrl}/rest/v1/bets?id=eq.${bet.id}`,
               {
@@ -246,6 +266,26 @@ Deno.serve(async (req: Request) => {
                     }),
                   }
                 );
+
+                // Log diamond gain to daily leaderboard
+                if (diamondsRewarded > 0) {
+                  await fetch(
+                    `${supabaseUrl}/rest/v1/rpc/log_diamond_gain`,
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        "apikey": supabaseAnonKey,
+                        "Authorization": `Bearer ${supabaseAnonKey}`,
+                      },
+                      body: JSON.stringify({
+                        p_user_id: comboBet.user_id,
+                        p_amount: diamondsRewarded,
+                        p_source: 'combo_win'
+                      }),
+                    }
+                  );
+                }
               }
             }
           }

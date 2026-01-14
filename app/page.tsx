@@ -18,6 +18,7 @@ import { PromoBanner } from '@/components/promo-banner';
 import { SplashScreen } from '@/components/splash-screen';
 import { OtherSportsButton } from '@/components/other-sports-button';
 import { WinNotificationModal } from '@/components/win-notification-modal';
+import { DailyLeaderboardFAB } from '@/components/daily-leaderboard-fab';
 import { supabase } from '@/lib/supabase-client';
 
 export default function Home() {
@@ -352,7 +353,8 @@ export default function Home() {
 
     if (activeTab === 'upcoming') {
       return (
-        <div className="mt-4">
+        <div className="mt-4 relative">
+          <DailyLeaderboardFAB />
           {competitionGroups.length === 0 ? (
             <>
               <div className="text-center py-16 px-4">
