@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:5000'}/auth/reset-password`,
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'https://eazybetcoin.netlify.app'}/auth/reset-password`,
     });
 
     if (error) {
