@@ -7,6 +7,7 @@ import { BottomNav } from '@/components/bottom-nav';
 import { FloatingButton } from '@/components/floating-button';
 import { TapToEarnModal } from '@/components/tap-to-earn-modal';
 import { ChallengeDailyPopup } from '@/components/challenge-daily-popup';
+import { PopupDebugButton } from '@/components/popup-debug-button';
 import { useNavigationStore, useBetSlipUIStore, useBetStore } from '@/lib/store';
 
 interface AppLayoutProps {
@@ -48,6 +49,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       <BottomNav />
       <TapToEarnModal open={modalOpen} onOpenChange={setModalOpen} />
       <ChallengeDailyPopup />
+      <PopupDebugButton />
     </>
   );
 }

@@ -21,27 +21,48 @@ export function ChallengeDailyPopup() {
   const [isOpen, setIsOpen] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
-    checkAndShowPopup();
+    setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (mounted) {
+      checkAndShowPopup();
+    }
+  }, [mounted]);
+
   const checkAndShowPopup = async () => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    console.log("[ChallengeDailyPopup] Checking if popup should be shown...");
+
     const today = new Date().toDateString();
     const lastShown = localStorage.getItem("lastChallengePopupDate");
 
+    console.log("[ChallengeDailyPopup] Today:", today);
+    console.log("[ChallengeDailyPopup] Last shown:", lastShown);
+
     if (lastShown === today) {
+      console.log("[ChallengeDailyPopup] Popup already shown today");
       setLoading(false);
       return;
     }
 
+    console.log("[ChallengeDailyPopup] Fetching active challenge...");
     const activeChallenge = await fetchActiveChallenge();
+
+    console.log("[ChallengeDailyPopup] Active challenge:", activeChallenge);
 
     if (activeChallenge) {
       setChallenge(activeChallenge);
       setIsOpen(true);
       localStorage.setItem("lastChallengePopupDate", today);
+      console.log("[ChallengeDailyPopup] Popup opened!");
+    } else {
+      console.log("[ChallengeDailyPopup] No active challenge found");
     }
 
     setLoading(false);
@@ -54,15 +75,23 @@ export function ChallengeDailyPopup() {
         .select("*")
         .eq("status", "active")
         .order("created_at", { ascending: false })
-        .maybeSingle();
+        .limit(1);
 
-      if (error || !data) {
+      console.log("[ChallengeDailyPopup] Supabase response:", { data, error });
+
+      if (error) {
+        console.error("[ChallengeDailyPopup] Supabase error:", error);
         return null;
       }
 
-      return data;
+      if (!data || data.length === 0) {
+        console.log("[ChallengeDailyPopup] No challenges in response");
+        return null;
+      }
+
+      return data[0];
     } catch (error) {
-      console.error("Error fetching active challenge:", error);
+      console.error("[ChallengeDailyPopup] Error fetching active challenge:", error);
       return null;
     }
   };
