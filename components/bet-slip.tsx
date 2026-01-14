@@ -149,7 +149,11 @@ export function BetSlip() {
   if (!isExpanded) {
     return (
       <div className="fixed bottom-24 left-0 right-0 z-50 px-4 animate-fade-in">
-        <div className="max-w-2xl mx-auto bg-gradient-to-r from-[#C1322B] to-[#8B1F1A] rounded-2xl p-4 shadow-2xl transition-all border border-[#F5C144]/20">
+        <div className={`max-w-2xl mx-auto rounded-2xl p-4 shadow-2xl transition-all ${
+          isCombo
+            ? 'bg-gradient-to-r from-green-600 to-emerald-600 border border-green-400/30'
+            : 'bg-gradient-to-r from-[#C1322B] to-[#8B1F1A] border border-[#F5C144]/20'
+        }`}>
           <div className="flex items-center gap-3">
             <div
               onClick={() => setIsExpanded(true)}
@@ -158,25 +162,30 @@ export function BetSlip() {
               {isCombo ? (
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
-                    <p className="text-white/70 text-xs">Pari combiné</p>
-                    <p className="text-white font-bold text-sm">{selections.length} sélections</p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="bg-white text-green-600 text-xs font-bold px-2 py-0.5 rounded-full">
+                        COMBO
+                      </span>
+                      <p className="text-white/90 text-xs">{selections.length} matchs</p>
+                    </div>
+                    <p className="text-white font-bold text-sm">Pari combiné</p>
                   </div>
                   <div className="text-right">
                     <p className="text-white/70 text-xs">Cote totale</p>
-                    <p className="text-[#F5C144] font-bold text-lg">
-                      {selections.reduce((acc, s) => acc * s.odds, 1).toFixed(2)}
+                    <p className="text-[#F5C144] font-bold text-2xl">
+                      ×{selections.reduce((acc, s) => acc * s.odds, 1).toFixed(2)}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
-                    <p className="text-white/70 text-xs">Sélection</p>
+                    <p className="text-white/70 text-xs mb-1">Pari simple</p>
                     <p className="text-white font-bold text-sm">{getBetTypeLabel(selections[0])}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-white/70 text-xs">Cote</p>
-                    <p className="text-[#F5C144] font-bold text-lg">{selections[0].odds.toFixed(2)}</p>
+                    <p className="text-[#F5C144] font-bold text-2xl">×{selections[0].odds.toFixed(2)}</p>
                   </div>
                 </div>
               )}
@@ -207,13 +216,20 @@ export function BetSlip() {
       <div className="relative w-full max-w-2xl mx-auto bg-[#1A1F27] rounded-t-3xl shadow-2xl border-t border-x border-[#30363D] animate-slide-up max-h-[75vh] flex flex-col">
         <div className="flex-1 overflow-y-auto p-6 pb-32">
           <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-white font-bold text-xl">
-                {isCombo ? 'Pari combiné' : 'Votre pari'}
-              </h2>
-              {isCombo && (
-                <p className="text-white/50 text-sm">{selections.length} sélections</p>
-              )}
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-white font-bold text-xl">
+                  {isCombo ? 'Pari combiné' : 'Pari simple'}
+                </h2>
+                {isCombo && (
+                  <span className="bg-gradient-to-r from-green-500 to-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+                    COMBO
+                  </span>
+                )}
+              </div>
+              <p className="text-white/50 text-sm mt-1">
+                {isCombo ? `${selections.length} matchs sélectionnés` : '1 match sélectionné'}
+              </p>
             </div>
             <button
               onClick={() => {
@@ -227,12 +243,12 @@ export function BetSlip() {
           </div>
 
           {isCombo && (
-            <div className="bg-green-500/10 border border-green-500/50 rounded-xl p-3 mb-4">
-              <div className="flex items-center justify-between">
-                <p className="text-green-400 text-sm font-medium">Pari combiné activé</p>
-                <p className="text-green-400 text-xl font-bold">×{comboTotalOdds.toFixed(2)}</p>
+            <div className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-2 border-green-500/50 rounded-xl p-4 mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-green-400 text-sm font-bold">Cote totale du combo</p>
+                <p className="text-green-400 text-3xl font-bold">×{comboTotalOdds.toFixed(2)}</p>
               </div>
-              <p className="text-green-300/70 text-xs mt-1">Toutes les sélections doivent être gagnantes</p>
+              <p className="text-green-300/70 text-xs">Toutes les sélections doivent être gagnantes pour remporter le pari</p>
             </div>
           )}
 
@@ -453,7 +469,14 @@ export function BetSlip() {
             variant="eazy"
             className="w-full py-4 text-lg rounded-2xl active:scale-[0.98]"
           >
-            {dailyTickets <= 0 ? 'Pas de tickets disponibles' : isPlacing ? 'Placement en cours...' : isCombo ? 'Placer le pari combiné' : 'Placer le pari'}
+            {dailyTickets <= 0
+              ? 'Pas de tickets disponibles'
+              : isPlacing
+                ? 'Placement en cours...'
+                : isCombo
+                  ? `Placer le Combo (×${comboTotalOdds.toFixed(2)})`
+                  : `Placer le pari (×${singleOdds.toFixed(2)})`
+            }
           </Button>
 
           {dailyTickets <= 0 && (
