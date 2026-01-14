@@ -12,7 +12,7 @@ export function DailyLeaderboardFAB() {
     <>
       <Button
         onClick={() => setModalOpen(true)}
-        className="fixed right-6 top-28 z-40 flex items-center gap-2
+        className="fixed right-6 top-32 z-40 flex items-center gap-2
                    bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600
                    text-white font-bold px-4 py-6 rounded-full shadow-2xl
                    transition-all duration-300 hover:scale-110 hover:shadow-yellow-500/50
