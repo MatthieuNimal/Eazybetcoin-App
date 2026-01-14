@@ -128,18 +128,18 @@ export function ChallengeDailyPopup() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="max-w-md p-0 overflow-hidden border-2 border-[#FFD700] bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f3460]">
+      <DialogContent className="max-w-md max-h-[90vh] p-0 overflow-y-auto border-2 border-[#FFD700] bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f3460]">
         <button
           onClick={handleClose}
-          className="absolute right-4 top-4 z-50 rounded-full bg-white/10 p-2 hover:bg-white/20 transition-colors"
+          className="sticky right-4 top-4 float-right z-50 rounded-full bg-white/10 p-2 hover:bg-white/20 transition-colors"
         >
           <X className="h-4 w-4 text-white" />
         </button>
 
         <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FFD700]/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FFD700]/20 to-transparent pointer-events-none" />
 
-          <div className="relative px-6 pt-12 pb-8 text-center">
+          <div className="relative px-6 pt-8 pb-6 text-center">
             <div className="flex justify-center mb-4">
               <div className="relative">
                 <div className="absolute inset-0 animate-ping bg-[#FFD700] rounded-full opacity-20" />
@@ -166,22 +166,22 @@ export function ChallengeDailyPopup() {
               </p>
             </div>
 
-            <div className="mb-6">
+            <div className="mb-5">
               <p className="text-sm text-gray-300 mb-2">Cagnotte totale</p>
               <div className="relative inline-block">
                 <div className="absolute inset-0 bg-[#FFD700]/30 blur-xl" />
                 <div className="relative bg-gradient-to-r from-[#FFD700] via-[#FFA500] to-[#FFD700] text-transparent bg-clip-text">
-                  <p className="text-5xl font-black tracking-tight">
+                  <p className="text-4xl font-black tracking-tight">
                     {formatPrizePool(challenge.prize_pool)}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 mb-2">
               <Button
                 onClick={handleParticipate}
-                className="w-full bg-gradient-to-r from-[#FFD700] to-[#FFA500] hover:from-[#FFA500] hover:to-[#FFD700] text-black font-bold py-6 text-lg shadow-lg shadow-[#FFD700]/30 transition-all duration-300 hover:scale-105"
+                className="w-full bg-gradient-to-r from-[#FFD700] to-[#FFA500] hover:from-[#FFA500] hover:to-[#FFD700] text-black font-bold py-5 text-base shadow-lg shadow-[#FFD700]/30 transition-all duration-300 hover:scale-105"
               >
                 <Trophy className="mr-2 h-5 w-5" />
                 Participer maintenant
@@ -190,21 +190,21 @@ export function ChallengeDailyPopup() {
               <Button
                 onClick={handleClose}
                 variant="ghost"
-                className="w-full text-white/70 hover:text-white hover:bg-white/10"
+                className="w-full text-white/70 hover:text-white hover:bg-white/10 py-3"
               >
                 Plus tard
               </Button>
             </div>
 
             {challenge.entry_price > 0 && (
-              <div className="mt-4 text-xs text-gray-400">
+              <div className="mt-3 text-xs text-gray-400">
                 Entrée : {challenge.entry_price} diamants
               </div>
             )}
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-[#FFD700]/10 via-[#FFA500]/10 to-[#FFD700]/10 px-6 py-4 border-t border-white/10">
+        <div className="bg-gradient-to-r from-[#FFD700]/10 via-[#FFA500]/10 to-[#FFD700]/10 px-6 py-5 border-t border-white/10">
           <div className="flex items-center justify-center gap-2 text-sm text-gray-300">
             <Sparkles className="h-4 w-4 text-[#FFD700]" />
             <span>Pronostiquez les scores, gagnez des diamants !</span>
