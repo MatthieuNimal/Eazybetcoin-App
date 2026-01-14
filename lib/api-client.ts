@@ -265,18 +265,29 @@ export async function placeCombobet(
   amount: number,
   currency: 'tokens' | 'diamonds' = 'tokens'
 ) {
+  console.log('[placeCombobet] ========================================');
+  console.log('[placeCombobet] 🎯 DÉBUT PLACEMENT COMBO BET');
+  console.log('[placeCombobet] Nombre de sélections:', selections.length);
+  console.log('[placeCombobet] Montant:', amount, currency);
+  console.log('[placeCombobet] Cotes:', selections.map(s => s.odds));
+
   if (amount <= 0) {
+    console.error('[placeCombobet] ❌ Erreur: Montant invalide');
     throw new Error('Le montant doit être supérieur à 0');
   }
 
   if (selections.length < 2) {
+    console.error('[placeCombobet] ❌ Erreur: Pas assez de sélections');
     throw new Error('Un pari combiné nécessite au moins 2 sélections');
   }
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
+    console.error('[placeCombobet] ❌ Erreur: Non authentifié');
     throw new Error('Non authentifié');
   }
+
+  console.log('[placeCombobet] ✓ User authentifié:', user.id);
 
   // Check daily bet limit (combo bet counts as 1) - function uses Paris timezone by default
   const { data: dailyBetsCount } = await supabase
@@ -328,6 +339,12 @@ export async function placeCombobet(
   const profit = totalWin - amount;
   const diamondsFromProfit = currency === 'tokens' ? Math.round(profit * 0.01) : 0;
 
+  console.log('[placeCombobet] 📊 Calculs:');
+  console.log('[placeCombobet]   - Cote totale:', totalOdds.toFixed(2));
+  console.log('[placeCombobet]   - Gain potentiel:', totalWin);
+  console.log('[placeCombobet]   - Profit:', profit);
+  console.log('[placeCombobet]   - Diamants bonus:', diamondsFromProfit);
+
   const updateData: any = {
     total_bets: profile.total_bets + 1
   };
@@ -338,11 +355,14 @@ export async function placeCombobet(
     updateData.diamonds = profile.diamonds - amount;
   }
 
+  console.log('[placeCombobet] 💰 Déduction du solde...');
   await supabase
     .from('profiles')
     .update(updateData)
     .eq('id', user.id);
+  console.log('[placeCombobet] ✓ Solde déduit');
 
+  console.log('[placeCombobet] 📝 Insertion du combo bet dans la table...');
   const { data: comboBet, error: comboBetError } = await supabase
     .from('combo_bets')
     .insert({
@@ -357,6 +377,7 @@ export async function placeCombobet(
     .single();
 
   if (comboBetError) {
+    console.error('[placeCombobet] ❌ Erreur lors de l\'insertion du combo bet:', comboBetError);
     const rollbackData: any = {
       total_bets: profile.total_bets
     };
@@ -372,6 +393,9 @@ export async function placeCombobet(
     throw new Error('Erreur lors du pari combiné');
   }
 
+  console.log('[placeCombobet] ✓ Combo bet créé avec ID:', comboBet.id);
+  console.log('[placeCombobet] 📋 Insertion des sélections...');
+
   const selectionsToInsert = selections.map(sel => ({
     combo_bet_id: comboBet.id,
     match_id: sel.matchId,
@@ -384,6 +408,7 @@ export async function placeCombobet(
     .insert(selectionsToInsert);
 
   if (selectionsError) {
+    console.error('[placeCombobet] ❌ Erreur lors de l\'insertion des sélections:', selectionsError);
     await supabase
       .from('combo_bets')
       .delete()
@@ -403,6 +428,11 @@ export async function placeCombobet(
       .eq('id', user.id);
     throw new Error('Erreur lors de la création des sélections');
   }
+
+  console.log('[placeCombobet] ✓ Sélections insérées avec succès');
+  console.log('[placeCombobet] ========================================');
+  console.log('[placeCombobet] ✅ COMBO BET PLACÉ AVEC SUCCÈS!');
+  console.log('[placeCombobet] ========================================');
 
   return comboBet;
 }

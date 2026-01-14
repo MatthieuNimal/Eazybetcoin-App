@@ -77,16 +77,31 @@ export function BetSlip() {
   const availableTokens = profile?.tokens || 0;
   const availableDiamonds = profile?.diamonds || 0;
   const availableBalance = currency === 'tokens' ? availableTokens : availableDiamonds;
+
+  // RÈGLE AUTOMATIQUE : 2+ sélections = COMBO BET obligatoire
   const isCombo = selections.length > 1;
   const selection = selections[0];
 
+  // Calcul des cotes : produit de toutes les cotes pour combo
   const comboTotalOdds = isCombo ? selections.reduce((acc, s) => acc * s.odds, 1) : 0;
-  const singleOdds = isCombo ? 0 : selection.odds;
+  const singleOdds = isCombo ? 0 : selection?.odds || 0;
   const effectiveOdds = isCombo ? comboTotalOdds : singleOdds;
 
   const totalWin = Math.floor(betAmount * effectiveOdds);
   const profit = totalWin - betAmount;
   const diamondsBonus = currency === 'tokens' ? Math.floor(profit * 0.01) : 0;
+
+  // Log du type de pari à chaque changement
+  useEffect(() => {
+    if (selections.length > 0) {
+      console.log('[BetSlip] Type de pari:', {
+        selectionsCount: selections.length,
+        type: isCombo ? '🎯 COMBO BET' : '📌 SIMPLE BET',
+        totalOdds: isCombo ? comboTotalOdds.toFixed(2) : singleOdds.toFixed(2),
+        matches: selections.map(s => `${s.match.homeTeam} vs ${s.match.awayTeam}`)
+      });
+    }
+  }, [selections.length, isCombo]);
 
   const handlePlaceBet = async () => {
     if (!betAmount || betAmount <= 0 || betAmount > availableBalance || isPlacing) {
@@ -94,7 +109,15 @@ export function BetSlip() {
       return;
     }
 
-    console.log('[BetSlip] Starting bet placement...', { selections, betAmount, currency });
+    console.log('[BetSlip] ========================================');
+    console.log('[BetSlip] 🎲 PLACEMENT DU PARI');
+    console.log('[BetSlip] Type:', isCombo ? '🎯 COMBO BET' : '📌 SIMPLE BET');
+    console.log('[BetSlip] Nombre de sélections:', selections.length);
+    console.log('[BetSlip] Montant:', betAmount, currency);
+    console.log('[BetSlip] Cote totale:', effectiveOdds.toFixed(2));
+    console.log('[BetSlip] Gain potentiel:', totalWin);
+    console.log('[BetSlip] ========================================');
+
     setIsPlacing(true);
     setError('');
 
@@ -114,12 +137,14 @@ export function BetSlip() {
           odds: sel.odds
         }));
 
-        console.log('[BetSlip] Placing combo bet...', comboSelections);
+        console.log('[BetSlip] 🎯 Appel de placeCombobet() avec', comboSelections.length, 'sélections');
         await placeCombobet(comboSelections, betAmount, currency);
+        console.log('[BetSlip] ✅ Combo bet placé avec succès!');
       } else {
         const choice = selection.betType === 'home' ? 'A' : selection.betType === 'draw' ? 'Draw' : 'B';
-        console.log('[BetSlip] Placing single bet...', { matchId: selection.match.id, amount: betAmount, choice, currency });
+        console.log('[BetSlip] 📌 Appel de placeBet() pour un pari simple');
         await placeBet(selection.match.id, betAmount, choice, currency);
+        console.log('[BetSlip] ✅ Pari simple placé avec succès!');
       }
 
       console.log('[BetSlip] Bet placed successfully!');
@@ -149,7 +174,11 @@ export function BetSlip() {
   if (!isExpanded) {
     return (
       <div className="fixed bottom-24 left-0 right-0 z-50 px-4 animate-fade-in">
-        <div className="max-w-2xl mx-auto bg-gradient-to-r from-[#C1322B] to-[#8B1F1A] rounded-2xl p-4 shadow-2xl transition-all border border-[#F5C144]/20">
+        <div className={`max-w-2xl mx-auto rounded-2xl p-4 shadow-2xl transition-all ${
+          isCombo
+            ? 'bg-gradient-to-r from-green-600 to-emerald-600 border-2 border-green-400/30'
+            : 'bg-gradient-to-r from-[#C1322B] to-[#8B1F1A] border border-[#F5C144]/20'
+        }`}>
           <div className="flex items-center gap-3">
             <div
               onClick={() => setIsExpanded(true)}
@@ -158,20 +187,23 @@ export function BetSlip() {
               {isCombo ? (
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
-                    <p className="text-white/70 text-xs">Pari combiné</p>
-                    <p className="text-white font-bold text-sm">{selections.length} sélections</p>
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
+                      <p className="text-white text-xs font-bold">🎯 PARI COMBINÉ</p>
+                    </div>
+                    <p className="text-white/90 font-bold text-sm">{selections.length} matchs sélectionnés</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-white/70 text-xs">Cote totale</p>
-                    <p className="text-[#F5C144] font-bold text-lg">
-                      {selections.reduce((acc, s) => acc * s.odds, 1).toFixed(2)}
+                    <p className="text-white/80 text-xs">Cote totale</p>
+                    <p className="text-white font-black text-xl">
+                      ×{selections.reduce((acc, s) => acc * s.odds, 1).toFixed(2)}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
-                    <p className="text-white/70 text-xs">Sélection</p>
+                    <p className="text-white/70 text-xs">📌 Pari simple</p>
                     <p className="text-white font-bold text-sm">{getBetTypeLabel(selections[0])}</p>
                   </div>
                   <div className="text-right">
@@ -227,13 +259,28 @@ export function BetSlip() {
           </div>
 
           {isCombo && (
-            <div className="bg-green-500/10 border border-green-500/50 rounded-xl p-3 mb-4">
-              <div className="flex items-center justify-between">
-                <p className="text-green-400 text-sm font-medium">Pari combiné activé</p>
-                <p className="text-green-400 text-xl font-bold">×{comboTotalOdds.toFixed(2)}</p>
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.3, type: "spring" }}
+              className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-2 border-green-500/60 rounded-xl p-4 mb-4 shadow-lg"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                  <p className="text-green-400 text-base font-bold">🎯 PARI COMBINÉ</p>
+                </div>
+                <p className="text-green-400 text-2xl font-black">×{comboTotalOdds.toFixed(2)}</p>
               </div>
-              <p className="text-green-300/70 text-xs mt-1">Toutes les sélections doivent être gagnantes</p>
-            </div>
+              <p className="text-green-300/80 text-xs">
+                {selections.length} sélections • Toutes doivent être gagnantes
+              </p>
+              <div className="mt-2 pt-2 border-t border-green-500/30">
+                <p className="text-green-300/60 text-xs font-medium">
+                  Cotes multipliées : {selections.map(s => s.odds.toFixed(2)).join(' × ')} = {comboTotalOdds.toFixed(2)}
+                </p>
+              </div>
+            </motion.div>
           )}
 
           <div className="space-y-3 mb-6">
@@ -451,9 +498,15 @@ export function BetSlip() {
             onClick={handlePlaceBet}
             disabled={!betAmount || betAmount <= 0 || betAmount > availableBalance || isPlacing || dailyTickets <= 0}
             variant="eazy"
-            className="w-full py-4 text-lg rounded-2xl active:scale-[0.98]"
+            className="w-full py-4 text-lg rounded-2xl active:scale-[0.98] font-bold"
           >
-            {dailyTickets <= 0 ? 'Pas de tickets disponibles' : isPlacing ? 'Placement en cours...' : isCombo ? 'Placer le pari combiné' : 'Placer le pari'}
+            {dailyTickets <= 0
+              ? 'Pas de tickets disponibles'
+              : isPlacing
+                ? 'Placement en cours...'
+                : isCombo
+                  ? `🎯 Placer le Combo (×${comboTotalOdds.toFixed(2)})`
+                  : '📌 Placer le pari'}
           </Button>
 
           {dailyTickets <= 0 && (
