@@ -87,9 +87,23 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
           claimed_at: data.claimed_at,
           message: data.message,
         });
+      } else {
+        console.error('[DAILY_REWARD] API error:', response.status, data);
+        setRewardStatus({
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          message: `Erreur API (${response.status})`,
+        });
       }
     } catch (error) {
       console.error('[DAILY_REWARD] Error fetching reward status:', error);
+      setRewardStatus({
+        status: 'not_eligible',
+        rank: null,
+        reward_tokens: 0,
+        message: 'Impossible de charger la récompense',
+      });
     }
   }, []);
 
@@ -316,9 +330,10 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
           </div>
         )}
 
-        {activeTab === "today" && rewardStatus.status !== 'loading' && (
+        {activeTab === "today" && (
           <div className={`
             rounded-lg p-4 mb-4 border-2
+            ${rewardStatus.status === 'loading' ? 'bg-white/5 border-white/10' : ''}
             ${rewardStatus.status === 'claimable' ? 'bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-green-500/50' : ''}
             ${rewardStatus.status === 'already_claimed' ? 'bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border-blue-500/30' : ''}
             ${rewardStatus.status === 'not_eligible' ? 'bg-white/5 border-white/10' : ''}
@@ -326,29 +341,53 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 flex-1">
                 <Gift className={`w-6 h-6 ${
+                  rewardStatus.status === 'loading' ? 'text-gray-400 animate-pulse' :
                   rewardStatus.status === 'claimable' ? 'text-green-400' :
                   rewardStatus.status === 'already_claimed' ? 'text-blue-400' :
                   'text-gray-400'
                 }`} />
                 <div className="flex-1">
                   <p className="font-bold text-white mb-1">Récompense d'hier</p>
-                  {rewardStatus.rank && (
-                    <p className="text-sm text-gray-300">
-                      Tu étais classé <span className="font-bold text-yellow-400">#{rewardStatus.rank}</span> hier
-                    </p>
+
+                  {rewardStatus.status === 'loading' && (
+                    <p className="text-sm text-gray-400">Chargement...</p>
                   )}
-                  {rewardStatus.reward_tokens > 0 && (
-                    <p className="text-sm font-semibold text-green-400">
-                      +{rewardStatus.reward_tokens} jetons
-                    </p>
-                  )}
-                  {rewardStatus.message && (
-                    <p className="text-xs text-gray-400 mt-1">{rewardStatus.message}</p>
+
+                  {rewardStatus.status !== 'loading' && (
+                    <>
+                      {rewardStatus.rank && (
+                        <p className="text-sm text-gray-300">
+                          Tu étais classé <span className="font-bold text-yellow-400">#{rewardStatus.rank}</span> hier
+                        </p>
+                      )}
+                      {!rewardStatus.rank && rewardStatus.status === 'not_eligible' && (
+                        <p className="text-sm text-gray-400">
+                          Tu n'étais pas classé hier
+                        </p>
+                      )}
+                      {rewardStatus.reward_tokens > 0 && (
+                        <p className="text-sm font-semibold text-green-400">
+                          +{rewardStatus.reward_tokens} jetons
+                        </p>
+                      )}
+                      {rewardStatus.message && (
+                        <p className="text-xs text-gray-400 mt-1">{rewardStatus.message}</p>
+                      )}
+
+                      {process.env.NODE_ENV === 'development' && (
+                        <p className="text-xs text-gray-500 mt-2 font-mono">
+                          debug: day_key={rewardStatus.day_key || 'N/A'} | status={rewardStatus.status} | reward={rewardStatus.reward_tokens} | rank={rewardStatus.rank || 'N/A'}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
 
               <div>
+                {rewardStatus.status === 'loading' && (
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-400"></div>
+                )}
                 {rewardStatus.status === 'claimable' && (
                   <Button
                     onClick={claimReward}

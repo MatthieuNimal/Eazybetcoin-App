@@ -9,7 +9,13 @@ export async function GET(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
+        {
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          message: 'Non authentifié',
+          error: 'Unauthorized'
+        },
         { status: 401 }
       );
     }
@@ -19,6 +25,8 @@ export async function GET(request: NextRequest) {
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayKey = yesterday.toISOString().split('T')[0];
 
+    console.log('[DAILY_REWARD_STATUS] User:', user.id, 'Yesterday:', yesterdayKey);
+
     const { data: claim, error: claimError } = await supabase
       .from('daily_leaderboard_rewards_claims')
       .select('*')
@@ -27,14 +35,22 @@ export async function GET(request: NextRequest) {
       .maybeSingle();
 
     if (claimError) {
-      console.error('Error checking claim status:', claimError);
+      console.error('[DAILY_REWARD_STATUS] Error checking claim status:', claimError);
       return NextResponse.json(
-        { error: 'Failed to check claim status' },
+        {
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          day_key: yesterdayKey,
+          message: 'Erreur lors de la vérification',
+          error: claimError.message
+        },
         { status: 500 }
       );
     }
 
     if (claim) {
+      console.log('[DAILY_REWARD_STATUS] Already claimed:', claim);
       return NextResponse.json({
         status: 'already_claimed',
         rank: claim.rank,
@@ -51,20 +67,28 @@ export async function GET(request: NextRequest) {
       .eq('user_id', user.id);
 
     if (leaderboardError) {
-      console.error('Error fetching leaderboard data:', leaderboardError);
+      console.error('[DAILY_REWARD_STATUS] Error fetching leaderboard data:', leaderboardError);
       return NextResponse.json(
-        { error: 'Failed to fetch leaderboard data' },
+        {
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          day_key: yesterdayKey,
+          message: 'Erreur lors de la récupération du classement',
+          error: leaderboardError.message
+        },
         { status: 500 }
       );
     }
 
     if (!leaderboardData || leaderboardData.length === 0) {
+      console.log('[DAILY_REWARD_STATUS] No activity found for user');
       return NextResponse.json({
         status: 'not_eligible',
         rank: null,
         reward_tokens: 0,
         day_key: yesterdayKey,
-        message: 'No activity found in yesterday\'s leaderboard'
+        message: 'Aucune activité trouvée dans le classement d\'hier'
       });
     }
 
@@ -76,9 +100,16 @@ export async function GET(request: NextRequest) {
       .eq('day_key', yesterdayKey);
 
     if (allEntriesError) {
-      console.error('Error fetching all entries:', allEntriesError);
+      console.error('[DAILY_REWARD_STATUS] Error fetching all entries:', allEntriesError);
       return NextResponse.json(
-        { error: 'Failed to fetch all entries' },
+        {
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          day_key: yesterdayKey,
+          message: 'Erreur lors du calcul du classement',
+          error: allEntriesError.message
+        },
         { status: 500 }
       );
     }
@@ -110,17 +141,27 @@ export async function GET(request: NextRequest) {
       rewardTokens = 100;
     }
 
+    console.log('[DAILY_REWARD_STATUS] Rank:', userRank, 'Reward:', rewardTokens, 'Diamonds:', userDiamonds);
+
     return NextResponse.json({
       status: rewardTokens > 0 ? 'claimable' : 'not_eligible',
       rank: userRank,
       reward_tokens: rewardTokens,
       day_key: yesterdayKey,
-      diamonds_won: userDiamonds
+      diamonds_won: userDiamonds,
+      message: rewardTokens === 0 ? 'Classement hors des rangs récompensés' : undefined
     });
   } catch (error) {
-    console.error('Unexpected error in check reward status:', error);
+    console.error('[DAILY_REWARD_STATUS] Unexpected error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Internal server error' },
+      {
+        status: 'not_eligible',
+        rank: null,
+        reward_tokens: 0,
+        message: 'Erreur interne du serveur',
+        error: errorMessage
+      },
       { status: 500 }
     );
   }
