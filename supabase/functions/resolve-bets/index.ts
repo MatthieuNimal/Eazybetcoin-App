@@ -98,22 +98,30 @@ Deno.serve(async (req: Request) => {
               diamondsRewarded = Math.floor(profit * 0.01);
             }
 
-            await fetch(
-              `${supabaseUrl}/rest/v1/profiles?id=eq.${bet.user_id}`,
+            // Credit winnings using secure function
+            const creditResponse = await fetch(
+              `${supabaseUrl}/rest/v1/rpc/credit_bet_winnings`,
               {
-                method: "PATCH",
+                method: "POST",
                 headers: {
                   "Content-Type": "application/json",
                   "apikey": supabaseAnonKey,
                   "Authorization": `Bearer ${supabaseAnonKey}`,
                 },
                 body: JSON.stringify({
-                  tokens: bet.profiles.tokens + tokensRewarded,
-                  diamonds: bet.profiles.diamonds + diamondsRewarded,
-                  won_bets: bet.profiles.won_bets + 1,
+                  p_user_id: bet.user_id,
+                  p_tokens_to_add: tokensRewarded,
+                  p_diamonds_to_add: diamondsRewarded,
+                  p_increment_won_bets: true
                 }),
               }
             );
+
+            if (!creditResponse.ok) {
+              console.error(`❌ [RESOLVE-BETS] Failed to credit winnings for bet ${bet.id}`);
+              failed++;
+              continue;
+            }
 
             // Log diamond gain to daily leaderboard
             if (diamondsRewarded > 0) {
@@ -235,58 +243,49 @@ Deno.serve(async (req: Request) => {
               diamondsRewarded = Math.floor(profit * 0.01);
             }
 
-            const profileResponse = await fetch(
-              `${supabaseUrl}/rest/v1/profiles?select=tokens,diamonds,won_bets&id=eq.${comboBet.user_id}`,
+            // Credit winnings using secure function
+            const creditResponse = await fetch(
+              `${supabaseUrl}/rest/v1/rpc/credit_bet_winnings`,
               {
+                method: "POST",
                 headers: {
+                  "Content-Type": "application/json",
                   "apikey": supabaseAnonKey,
                   "Authorization": `Bearer ${supabaseAnonKey}`,
                 },
+                body: JSON.stringify({
+                  p_user_id: comboBet.user_id,
+                  p_tokens_to_add: tokensRewarded,
+                  p_diamonds_to_add: diamondsRewarded,
+                  p_increment_won_bets: true
+                }),
               }
             );
 
-            if (profileResponse.ok) {
-              const profiles = await profileResponse.json();
-              if (profiles && profiles.length > 0) {
-                const profile = profiles[0];
+            if (!creditResponse.ok) {
+              console.error(`❌ [RESOLVE-BETS] Failed to credit combo bet winnings for ${comboBet.id}`);
+              comboFailed++;
+              continue;
+            }
 
-                await fetch(
-                  `${supabaseUrl}/rest/v1/profiles?id=eq.${comboBet.user_id}`,
-                  {
-                    method: "PATCH",
-                    headers: {
-                      "Content-Type": "application/json",
-                      "apikey": supabaseAnonKey,
-                      "Authorization": `Bearer ${supabaseAnonKey}`,
-                    },
-                    body: JSON.stringify({
-                      tokens: profile.tokens + tokensRewarded,
-                      diamonds: profile.diamonds + diamondsRewarded,
-                      won_bets: profile.won_bets + 1,
-                    }),
-                  }
-                );
-
-                // Log diamond gain to daily leaderboard
-                if (diamondsRewarded > 0) {
-                  await fetch(
-                    `${supabaseUrl}/rest/v1/rpc/log_diamond_gain`,
-                    {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        "apikey": supabaseAnonKey,
-                        "Authorization": `Bearer ${supabaseAnonKey}`,
-                      },
-                      body: JSON.stringify({
-                        p_user_id: comboBet.user_id,
-                        p_amount: diamondsRewarded,
-                        p_source: 'combo_win'
-                      }),
-                    }
-                  );
+            // Log diamond gain to daily leaderboard
+            if (diamondsRewarded > 0) {
+              await fetch(
+                `${supabaseUrl}/rest/v1/rpc/log_diamond_gain`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "apikey": supabaseAnonKey,
+                    "Authorization": `Bearer ${supabaseAnonKey}`,
+                  },
+                  body: JSON.stringify({
+                    p_user_id: comboBet.user_id,
+                    p_amount: diamondsRewarded,
+                    p_source: 'combo_win'
+                  }),
                 }
-              }
+              );
             }
           }
 
