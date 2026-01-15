@@ -4,8 +4,10 @@ import { useState, useEffect, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, TrendingUp, Clock, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Trophy, TrendingUp, Clock, Sparkles, Gift, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
+import { toast } from "sonner";
 
 interface LeaderboardEntry {
   rank: number;
@@ -20,6 +22,15 @@ interface DailyLeaderboardModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+interface DailyRewardStatus {
+  status: 'claimable' | 'already_claimed' | 'not_eligible' | 'loading';
+  rank: number | null;
+  reward_tokens: number;
+  day_key?: string;
+  claimed_at?: string;
+  message?: string;
+}
+
 export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardModalProps) {
   const [activeTab, setActiveTab] = useState<"today" | "yesterday">("today");
   const [todayLeaderboard, setTodayLeaderboard] = useState<LeaderboardEntry[]>([]);
@@ -27,6 +38,12 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
   const [loading, setLoading] = useState(true);
   const [secondsUntilReset, setSecondsUntilReset] = useState(0);
   const [recentGains, setRecentGains] = useState<Set<string>>(new Set());
+  const [rewardStatus, setRewardStatus] = useState<DailyRewardStatus>({
+    status: 'loading',
+    rank: null,
+    reward_tokens: 0,
+  });
+  const [claimingReward, setClaimingReward] = useState(false);
 
   const fetchLeaderboard = useCallback(async (day?: string) => {
     try {
@@ -56,17 +73,78 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
     return yesterday.toISOString().split('T')[0];
   }, []);
 
+  const fetchRewardStatus = useCallback(async () => {
+    try {
+      const response = await fetch('/api/daily-reward/status');
+      const data = await response.json();
+
+      if (response.ok) {
+        setRewardStatus({
+          status: data.status,
+          rank: data.rank,
+          reward_tokens: data.reward_tokens,
+          day_key: data.day_key,
+          claimed_at: data.claimed_at,
+          message: data.message,
+        });
+      }
+    } catch (error) {
+      console.error('[DAILY_REWARD] Error fetching reward status:', error);
+    }
+  }, []);
+
+  const claimReward = async () => {
+    if (claimingReward) return;
+
+    setClaimingReward(true);
+    try {
+      const response = await fetch('/api/daily-reward/claim', {
+        method: 'POST',
+      });
+      const data = await response.json();
+
+      if (response.ok && data.status === 'claimed') {
+        toast.success(`Récompense réclamée ! +${data.reward_tokens} jetons`, {
+          description: `Classé #${data.rank} hier`,
+        });
+        setRewardStatus({
+          status: 'already_claimed',
+          rank: data.rank,
+          reward_tokens: data.reward_tokens,
+          day_key: data.day_key,
+        });
+      } else if (data.status === 'already_claimed') {
+        toast.info('Récompense déjà réclamée');
+        setRewardStatus({
+          status: 'already_claimed',
+          rank: data.rank,
+          reward_tokens: data.reward_tokens,
+        });
+      } else if (data.status === 'not_eligible') {
+        toast.error(data.message || 'Non éligible pour une récompense');
+      } else {
+        toast.error('Erreur lors de la réclamation');
+      }
+    } catch (error) {
+      console.error('[DAILY_REWARD] Error claiming reward:', error);
+      toast.error('Erreur de connexion');
+    } finally {
+      setClaimingReward(false);
+    }
+  };
+
   useEffect(() => {
     if (open) {
       setLoading(true);
       Promise.all([
         fetchLeaderboard(),
         fetchLeaderboard(fetchYesterdayDate()),
+        fetchRewardStatus(),
       ]).finally(() => {
         setLoading(false);
       });
     }
-  }, [open, fetchLeaderboard, fetchYesterdayDate]);
+  }, [open, fetchLeaderboard, fetchYesterdayDate, fetchRewardStatus]);
 
   useEffect(() => {
     if (!open || secondsUntilReset <= 0) return;
@@ -233,6 +311,62 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
                 <p className="text-sm text-yellow-400">
                   +{topPlayerYesterday.total_diamonds_gained} diamants gagnés
                 </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "today" && rewardStatus.status !== 'loading' && (
+          <div className={`
+            rounded-lg p-4 mb-4 border-2
+            ${rewardStatus.status === 'claimable' ? 'bg-gradient-to-r from-green-500/10 to-emerald-500/10 border-green-500/50' : ''}
+            ${rewardStatus.status === 'already_claimed' ? 'bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border-blue-500/30' : ''}
+            ${rewardStatus.status === 'not_eligible' ? 'bg-white/5 border-white/10' : ''}
+          `}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 flex-1">
+                <Gift className={`w-6 h-6 ${
+                  rewardStatus.status === 'claimable' ? 'text-green-400' :
+                  rewardStatus.status === 'already_claimed' ? 'text-blue-400' :
+                  'text-gray-400'
+                }`} />
+                <div className="flex-1">
+                  <p className="font-bold text-white mb-1">Récompense d'hier</p>
+                  {rewardStatus.rank && (
+                    <p className="text-sm text-gray-300">
+                      Tu étais classé <span className="font-bold text-yellow-400">#{rewardStatus.rank}</span> hier
+                    </p>
+                  )}
+                  {rewardStatus.reward_tokens > 0 && (
+                    <p className="text-sm font-semibold text-green-400">
+                      +{rewardStatus.reward_tokens} jetons
+                    </p>
+                  )}
+                  {rewardStatus.message && (
+                    <p className="text-xs text-gray-400 mt-1">{rewardStatus.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                {rewardStatus.status === 'claimable' && (
+                  <Button
+                    onClick={claimReward}
+                    disabled={claimingReward}
+                    className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-bold"
+                  >
+                    {claimingReward ? 'Réclamation...' : 'Réclamer'}
+                  </Button>
+                )}
+                {rewardStatus.status === 'already_claimed' && (
+                  <div className="flex items-center gap-2 text-blue-400">
+                    <Check className="w-5 h-5" />
+                    <span className="font-semibold">Réclamée</span>
+                  </div>
+                )}
+                {rewardStatus.status === 'not_eligible' && (
+                  <span className="text-sm text-gray-400">Non éligible</span>
+                )}
               </div>
             </div>
           </div>
