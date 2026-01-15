@@ -1,29 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseClient } from '@/lib/supabase-client';
+import { createRouteHandlerClient } from '@/lib/supabase-server';
 
 export async function GET(request: NextRequest) {
+  const parisDate = new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' });
+  const yesterday = new Date(parisDate);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = yesterday.toISOString().split('T')[0];
+
   try {
-    const supabase = getSupabaseClient();
+    const supabase = createRouteHandlerClient();
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      console.error('[DAILY_REWARD_STATUS] Auth error:', authError);
       return NextResponse.json(
         {
           status: 'not_eligible',
           rank: null,
           reward_tokens: 0,
+          day_key: yesterdayKey,
+          auth: false,
+          error_code: 'UNAUTHORIZED',
           message: 'Non authentifié',
-          error: 'Unauthorized'
+          error: authError?.message || 'No user found'
         },
         { status: 401 }
       );
     }
-
-    const parisDate = new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' });
-    const yesterday = new Date(parisDate);
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayKey = yesterday.toISOString().split('T')[0];
 
     console.log('[DAILY_REWARD_STATUS] User:', user.id, 'Yesterday:', yesterdayKey);
 
@@ -42,6 +46,8 @@ export async function GET(request: NextRequest) {
           rank: null,
           reward_tokens: 0,
           day_key: yesterdayKey,
+          auth: true,
+          error_code: 'DB_ERROR',
           message: 'Erreur lors de la vérification',
           error: claimError.message
         },
@@ -56,7 +62,8 @@ export async function GET(request: NextRequest) {
         rank: claim.rank,
         reward_tokens: claim.reward_tokens,
         claimed_at: claim.claimed_at,
-        day_key: claim.day_key
+        day_key: claim.day_key,
+        auth: true
       });
     }
 
@@ -74,6 +81,8 @@ export async function GET(request: NextRequest) {
           rank: null,
           reward_tokens: 0,
           day_key: yesterdayKey,
+          auth: true,
+          error_code: 'DB_ERROR',
           message: 'Erreur lors de la récupération du classement',
           error: leaderboardError.message
         },
@@ -88,6 +97,7 @@ export async function GET(request: NextRequest) {
         rank: null,
         reward_tokens: 0,
         day_key: yesterdayKey,
+        auth: true,
         message: 'Aucune activité trouvée dans le classement d\'hier'
       });
     }
@@ -107,6 +117,8 @@ export async function GET(request: NextRequest) {
           rank: null,
           reward_tokens: 0,
           day_key: yesterdayKey,
+          auth: true,
+          error_code: 'DB_ERROR',
           message: 'Erreur lors du calcul du classement',
           error: allEntriesError.message
         },
@@ -148,17 +160,27 @@ export async function GET(request: NextRequest) {
       rank: userRank,
       reward_tokens: rewardTokens,
       day_key: yesterdayKey,
+      auth: true,
       diamonds_won: userDiamonds,
       message: rewardTokens === 0 ? 'Classement hors des rangs récompensés' : undefined
     });
   } catch (error) {
     console.error('[DAILY_REWARD_STATUS] Unexpected error:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+    const parisDate = new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' });
+    const yesterday = new Date(parisDate);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = yesterday.toISOString().split('T')[0];
+
     return NextResponse.json(
       {
         status: 'not_eligible',
         rank: null,
         reward_tokens: 0,
+        day_key: yesterdayKey,
+        auth: false,
+        error_code: 'INTERNAL_ERROR',
         message: 'Erreur interne du serveur',
         error: errorMessage
       },

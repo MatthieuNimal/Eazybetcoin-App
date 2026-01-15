@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabaseClient } from '@/lib/supabase-client';
+import { createRouteHandlerClient } from '@/lib/supabase-server';
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = getSupabaseClient();
+    const supabase = createRouteHandlerClient();
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      console.error('[DAILY_REWARD_CLAIM] Auth error:', authError);
       return NextResponse.json(
-        { error: 'Unauthorized' },
+        {
+          error: 'Unauthorized',
+          error_code: 'UNAUTHORIZED',
+          message: 'Non authentifié'
+        },
         { status: 401 }
       );
     }
+
+    console.log('[DAILY_REWARD_CLAIM] User:', user.id, 'claiming reward');
 
     const { data, error } = await supabase.rpc('claim_daily_reward', {
       claiming_user_id: user.id
@@ -38,18 +45,24 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = getSupabaseClient();
+    const supabase = createRouteHandlerClient();
 
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      console.error('[DAILY_REWARD_CLAIM_STATUS] Auth error:', authError);
       return NextResponse.json(
-        { error: 'Unauthorized' },
+        {
+          error: 'Unauthorized',
+          error_code: 'UNAUTHORIZED',
+          message: 'Non authentifié'
+        },
         { status: 401 }
       );
     }
 
-    const yesterday = new Date();
+    const parisDate = new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' });
+    const yesterday = new Date(parisDate);
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayKey = yesterday.toISOString().split('T')[0];
 

@@ -75,7 +75,12 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
 
   const fetchRewardStatus = useCallback(async () => {
     try {
-      const response = await fetch('/api/daily-reward/status');
+      const response = await fetch('/api/daily-reward/status', {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
       const data = await response.json();
 
       if (response.ok) {
@@ -89,12 +94,24 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
         });
       } else {
         console.error('[DAILY_REWARD] API error:', response.status, data);
-        setRewardStatus({
-          status: 'not_eligible',
-          rank: null,
-          reward_tokens: 0,
-          message: `Erreur API (${response.status})`,
-        });
+
+        if (response.status === 401) {
+          setRewardStatus({
+            status: 'not_eligible',
+            rank: null,
+            reward_tokens: 0,
+            day_key: data.day_key,
+            message: `Erreur d'authentification (401) - ${data.error_code || 'UNAUTHORIZED'}`,
+          });
+        } else {
+          setRewardStatus({
+            status: 'not_eligible',
+            rank: null,
+            reward_tokens: 0,
+            day_key: data.day_key,
+            message: `Erreur ${data.error_code || 'API'} (${response.status})`,
+          });
+        }
       }
     } catch (error) {
       console.error('[DAILY_REWARD] Error fetching reward status:', error);
@@ -114,6 +131,10 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
     try {
       const response = await fetch('/api/daily-reward/claim', {
         method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
       const data = await response.json();
 
