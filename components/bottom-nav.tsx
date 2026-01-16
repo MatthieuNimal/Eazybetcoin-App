@@ -4,13 +4,14 @@ import { useState, useEffect } from 'react';
 import { Home, User, Trophy, Gift, Target } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
-const navItems = [
+const mainNavItems = [
   { icon: Home, label: 'Home', path: '/' },
   { icon: Trophy, label: 'Classement', path: '/classement' },
   { icon: Gift, label: 'Airdrop', path: '/airdrop' },
   { icon: User, label: 'Profil', path: '/profil' },
-  { icon: Target, label: 'Challenges', path: '/challenges' },
 ];
+
+const challengeItem = { icon: Target, label: 'Challenges', path: '/challenges' };
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -43,31 +44,42 @@ export function BottomNav() {
     };
   }, [scrollTimeout]);
 
+  const renderNavButton = (item: typeof mainNavItems[0], compact = false) => {
+    const Icon = item.icon;
+    const isActive = pathname === item.path;
+
+    return (
+      <button
+        key={item.path}
+        onClick={() => router.push(item.path)}
+        className={`flex flex-col items-center gap-0.5 ${compact ? 'px-4 py-2' : 'px-3 py-1.5'} rounded-full transition-all active:scale-95
+          ${isActive ? 'text-[#C1322B]' : 'text-white/70 hover:text-white'}`}
+      >
+        <div className={`${compact ? 'p-2' : 'p-1.5'} rounded-full ${isActive ? 'bg-[#C1322B]/10' : ''}`}>
+          <Icon size={compact ? 24 : 22} strokeWidth={isActive ? 2.5 : 2} />
+        </div>
+        <span className={`${compact ? 'text-[10px]' : 'text-[9px]'} font-semibold`}>{item.label}</span>
+      </button>
+    );
+  };
+
   return (
     <div
-      className={`nav-bottom-fixed glassmorphism border-t border-[#30363D] px-4 py-2 safe-area-bottom transition-transform duration-300 ease-in-out ${
+      className={`fixed bottom-0 left-0 right-0 z-50 px-4 pb-4 transition-transform duration-300 ease-in-out ${
         isVisible ? 'translate-y-0' : 'translate-y-full'
       }`}
+      style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="max-w-2xl mx-auto flex items-center justify-around">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.path;
+      <div className="max-w-2xl mx-auto flex items-center justify-center gap-3">
+        {/* Main navigation pill */}
+        <div className="flex-1 flex items-center justify-around px-2 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 shadow-lg shadow-black/20">
+          {mainNavItems.map((item) => renderNavButton(item))}
+        </div>
 
-          return (
-            <button
-              key={item.path}
-              onClick={() => router.push(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all active:scale-95
-                ${isActive ? 'text-[#C1322B]' : 'text-white/50 hover:text-white'}`}
-            >
-              <div className={`p-1.5 rounded-xl ${isActive ? 'bg-[#C1322B]/10' : ''}`}>
-                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-              </div>
-              <span className="text-[9px] font-semibold">{item.label}</span>
-            </button>
-          );
-        })}
+        {/* Challenges pill - separated */}
+        <div className="flex items-center justify-center px-2 py-1.5 rounded-full bg-black/40 backdrop-blur-xl border border-white/10 shadow-lg shadow-black/20 min-w-[80px]">
+          {renderNavButton(challengeItem, true)}
+        </div>
       </div>
     </div>
   );
