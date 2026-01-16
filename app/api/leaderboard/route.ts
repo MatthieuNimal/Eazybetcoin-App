@@ -1,11 +1,31 @@
 import { NextRequest } from 'next/server';
-import { supabase } from '@/lib/supabase-client';
+import { createClient } from '@supabase/supabase-js';
 import { createErrorResponse, createSuccessResponse } from '@/lib/auth-utils';
 
 export const dynamic = 'force-dynamic';
 
+// Create a direct Supabase client for the API route
+function getSupabaseClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Missing Supabase environment variables');
+  }
+
+  return createClient(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
 export async function GET(request: NextRequest) {
   try {
+    const supabase = getSupabaseClient();
+
     console.log('[Leaderboard API] Starting request...');
     console.log('[Leaderboard API] Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
     console.log('[Leaderboard API] Supabase Key exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
