@@ -8,8 +8,8 @@ const navItems = [
   { icon: Home, label: 'Home', path: '/' },
   { icon: Trophy, label: 'Classement', path: '/classement' },
   { icon: Gift, label: 'Airdrop', path: '/airdrop' },
-  { icon: Target, label: 'Challenges', path: '/challenges' },
   { icon: User, label: 'Profil', path: '/profil' },
+  { icon: Target, label: 'Challenges', path: '/challenges' },
 ];
 
 export function BottomNav() {
