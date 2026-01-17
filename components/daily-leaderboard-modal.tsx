@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Trophy, TrendingUp, Clock, Sparkles, Gift, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
 import { toast } from "sonner";
+import { useUserStore } from "@/lib/store";
 
 interface LeaderboardEntry {
   rank: number;
@@ -44,6 +45,7 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
     reward_tokens: 0,
   });
   const [claimingReward, setClaimingReward] = useState(false);
+  const { addCoins } = useUserStore();
 
   const fetchLeaderboard = useCallback(async (day?: string) => {
     try {
@@ -155,15 +157,32 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
       const data = await response.json();
 
       if (response.ok && data.status === 'claimed') {
+        // Credit tokens in UI store
+        addCoins(data.reward_tokens);
+
         toast.success(`Récompense réclamée ! +${data.reward_tokens} jetons`, {
           description: `Classé #${data.rank} hier`,
         });
+
         setRewardStatus({
           status: 'already_claimed',
           rank: data.rank,
           reward_tokens: data.reward_tokens,
           day_key: data.day_key,
         });
+
+        // Refresh user profile from backend to ensure sync
+        try {
+          const profileResponse = await fetch('/api/user/profile');
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            if (profileData.profile) {
+              addCoins(profileData.profile.tokens - useUserStore.getState().coins);
+            }
+          }
+        } catch (error) {
+          console.error('[DAILY_REWARD] Error refreshing profile:', error);
+        }
       } else if (data.status === 'already_claimed') {
         toast.info('Récompense déjà réclamée');
         setRewardStatus({
