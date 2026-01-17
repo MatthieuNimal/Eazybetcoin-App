@@ -80,6 +80,42 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Get all entries for ranking calculation (check if anyone played yesterday)
+    const { data: allEntries, error: allEntriesError } = await supabase
+      .from('daily_diamond_ledger')
+      .select('user_id, amount')
+      .eq('day_key', yesterdayKey);
+
+    if (allEntriesError) {
+      console.error('[DAILY_REWARD_STATUS] Error fetching all entries:', allEntriesError);
+      return NextResponse.json(
+        {
+          status: 'not_eligible',
+          rank: null,
+          reward_tokens: 0,
+          day_key: yesterdayKey,
+          auth: true,
+          error_code: 'DB_ERROR',
+          message: 'Erreur lors du calcul du classement',
+          error: allEntriesError.message
+        },
+        { status: 500 }
+      );
+    }
+
+    // Check if there was ANY activity yesterday
+    if (!allEntries || allEntries.length === 0) {
+      console.log('[DAILY_REWARD_STATUS] No activity at all yesterday');
+      return NextResponse.json({
+        status: 'not_eligible',
+        rank: null,
+        reward_tokens: 0,
+        day_key: yesterdayKey,
+        auth: true,
+        message: 'Aucune activité hier – aucune récompense distribuée'
+      });
+    }
+
     // Get user's diamonds from yesterday's daily_diamond_ledger
     const { data: leaderboardData, error: leaderboardError } = await supabase
       .from('daily_diamond_ledger')
@@ -112,34 +148,11 @@ export async function GET(request: NextRequest) {
         reward_tokens: 0,
         day_key: yesterdayKey,
         auth: true,
-        message: 'Aucune activité trouvée dans le classement d\'hier'
+        message: 'Tu n\'as pas participé au classement hier'
       });
     }
 
     const userDiamonds = leaderboardData.reduce((sum, entry) => sum + (entry.amount || 0), 0);
-
-    // Get all entries for ranking calculation
-    const { data: allEntries, error: allEntriesError } = await supabase
-      .from('daily_diamond_ledger')
-      .select('user_id, amount')
-      .eq('day_key', yesterdayKey);
-
-    if (allEntriesError) {
-      console.error('[DAILY_REWARD_STATUS] Error fetching all entries:', allEntriesError);
-      return NextResponse.json(
-        {
-          status: 'not_eligible',
-          rank: null,
-          reward_tokens: 0,
-          day_key: yesterdayKey,
-          auth: true,
-          error_code: 'DB_ERROR',
-          message: 'Erreur lors du calcul du classement',
-          error: allEntriesError.message
-        },
-        { status: 500 }
-      );
-    }
 
     // Aggregate total diamonds per user
     const userTotals = allEntries.reduce((acc: any, entry) => {

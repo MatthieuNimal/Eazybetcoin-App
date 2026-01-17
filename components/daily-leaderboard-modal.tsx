@@ -330,8 +330,18 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
       return (
         <div className="text-center py-12 text-gray-400">
           <Trophy className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p>Aucun joueur pour le moment</p>
+          <p className="font-semibold">Aucun joueur pour le moment</p>
           {!isYesterday && <p className="text-sm mt-2">Soyez le premier à gagner des diamants aujourd'hui !</p>}
+          {isYesterday && (
+            <div className="mt-4 bg-white/5 border border-white/10 rounded-lg p-4 max-w-md mx-auto">
+              <p className="text-sm text-gray-300">
+                Aucune activité hier – aucun classement disponible
+              </p>
+              <p className="text-xs text-gray-400 mt-2">
+                Les récompenses sont basées uniquement sur l'activité du jour précédent
+              </p>
+            </div>
+          )}
         </div>
       );
     }
@@ -396,6 +406,7 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
   };
 
   const topPlayerYesterday = yesterdayLeaderboard[0];
+  const hadActivityYesterday = yesterdayLeaderboard.length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -407,7 +418,7 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
           </DialogTitle>
         </DialogHeader>
 
-        {topPlayerYesterday && activeTab === "today" && (
+        {topPlayerYesterday && activeTab === "today" && hadActivityYesterday && (
           <div className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-500/30 rounded-lg p-4 mb-4">
             <p className="text-sm text-gray-300 mb-1">Champion d'hier</p>
             <div className="flex items-center gap-3">
@@ -447,12 +458,17 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
 
                   {rewardStatus.status !== 'loading' && (
                     <>
-                      {rewardStatus.rank && (
+                      {!hadActivityYesterday && rewardStatus.status === 'not_eligible' && (
+                        <p className="text-sm text-gray-400">
+                          Aucune activité hier – aucune récompense distribuée
+                        </p>
+                      )}
+                      {hadActivityYesterday && rewardStatus.rank && (
                         <p className="text-sm text-gray-300">
                           Tu étais classé <span className="font-bold text-yellow-400">#{rewardStatus.rank}</span> hier
                         </p>
                       )}
-                      {!rewardStatus.rank && rewardStatus.status === 'not_eligible' && (
+                      {hadActivityYesterday && !rewardStatus.rank && rewardStatus.status === 'not_eligible' && (
                         <p className="text-sm text-gray-400">
                           Tu n'étais pas classé hier
                         </p>
@@ -462,7 +478,7 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
                           +{rewardStatus.reward_tokens} jetons
                         </p>
                       )}
-                      {rewardStatus.message && (
+                      {rewardStatus.message && hadActivityYesterday && (
                         <p className="text-xs text-gray-400 mt-1">{rewardStatus.message}</p>
                       )}
 
