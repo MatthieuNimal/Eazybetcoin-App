@@ -135,26 +135,38 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
   }, []);
 
   const claimReward = async () => {
-    if (claimingReward) return;
+    if (claimingReward) {
+      console.log('[DAILY_REWARD] Already claiming, ignoring duplicate click');
+      return;
+    }
 
+    console.log('[DAILY_REWARD] Starting claim process...');
     setClaimingReward(true);
+
     try {
       const { data: { session } } = await supabase.auth.getSession();
 
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-      };
-
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
+      if (!session?.access_token) {
+        console.error('[DAILY_REWARD] No session token available');
+        toast.error('Non authentifié');
+        return;
       }
 
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      };
+
+      console.log('[DAILY_REWARD] Sending claim request...');
       const response = await fetch('/api/daily-reward/claim', {
         method: 'POST',
         credentials: 'include',
         headers,
       });
+
+      console.log('[DAILY_REWARD] Response status:', response.status);
       const data = await response.json();
+      console.log('[DAILY_REWARD] Response data:', data);
 
       if (response.ok && data.status === 'claimed') {
         // Credit tokens in UI store
@@ -164,12 +176,21 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
           description: `Classé #${data.rank} hier`,
         });
 
+        console.log('[DAILY_REWARD] Claim successful! Updating UI...');
+
+        // Update status immediately
         setRewardStatus({
           status: 'already_claimed',
           rank: data.rank,
           reward_tokens: data.reward_tokens,
           day_key: data.day_key,
+          message: 'Récompense réclamée avec succès'
         });
+
+        // Refresh the status from backend to confirm persistence
+        console.log('[DAILY_REWARD] Refreshing status from backend...');
+        await fetchRewardStatus();
+        console.log('[DAILY_REWARD] Status refreshed successfully');
 
         // Refresh user profile from backend to ensure sync
         try {
@@ -177,7 +198,12 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
           if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.profile) {
-              addCoins(profileData.profile.tokens - useUserStore.getState().coins);
+              // Set absolute value instead of adding
+              const currentCoins = useUserStore.getState().coins;
+              const dbCoins = profileData.profile.tokens;
+              if (dbCoins !== currentCoins) {
+                addCoins(dbCoins - currentCoins);
+              }
             }
           }
         } catch (error) {
@@ -192,8 +218,18 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
         });
       } else if (data.status === 'not_eligible') {
         toast.error(data.message || 'Non éligible pour une récompense');
+        setRewardStatus({
+          status: 'not_eligible',
+          rank: data.rank || null,
+          reward_tokens: 0,
+          message: data.message
+        });
+      } else if (data.status === 'error') {
+        toast.error(data.message || 'Erreur lors de la réclamation');
+        console.error('[DAILY_REWARD] API error:', data);
       } else {
-        toast.error('Erreur lors de la réclamation');
+        toast.error('Erreur inattendue lors de la réclamation');
+        console.error('[DAILY_REWARD] Unexpected status:', data);
       }
     } catch (error) {
       console.error('[DAILY_REWARD] Error claiming reward:', error);
@@ -448,9 +484,16 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
                   <Button
                     onClick={claimReward}
                     disabled={claimingReward}
-                    className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-bold"
+                    className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {claimingReward ? 'Réclamation...' : 'Réclamer'}
+                    {claimingReward ? (
+                      <div className="flex items-center gap-2">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                        <span>Réclamation...</span>
+                      </div>
+                    ) : (
+                      'Réclamer'
+                    )}
                   </Button>
                 )}
                 {rewardStatus.status === 'already_claimed' && (
