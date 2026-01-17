@@ -9,6 +9,7 @@ import { Trophy, TrendingUp, Clock, Sparkles, Gift, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
 import { toast } from "sonner";
 import { useUserStore } from "@/lib/store";
+import { getParisYesterday } from "@/lib/timezone-utils";
 
 interface LeaderboardEntry {
   rank: number;
@@ -70,9 +71,7 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
   }, []);
 
   const fetchYesterdayDate = useCallback(() => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().split('T')[0];
+    return getParisYesterday();
   }, []);
 
   const fetchRewardStatus = useCallback(async () => {

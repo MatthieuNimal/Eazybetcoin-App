@@ -2,10 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 
 export async function GET(request: NextRequest) {
-  const parisDate = new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' });
-  const yesterday = new Date(parisDate);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = yesterday.toISOString().split('T')[0];
+  // Get yesterday's date in Europe/Paris timezone
+  // Use en-CA locale for direct YYYY-MM-DD format
+  const parisToday = new Date().toLocaleString('en-CA', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).split(',')[0];
+
+  // Parse and subtract one day using UTC to avoid timezone bugs
+  const [year, month, day] = parisToday.split('-').map(Number);
+  const todayDate = new Date(Date.UTC(year, month - 1, day));
+  todayDate.setUTCDate(todayDate.getUTCDate() - 1);
+  const yesterdayKey = todayDate.toISOString().split('T')[0];
+
+  console.log('[DAILY_REWARD_STATUS] Paris today:', parisToday, '→ Yesterday key:', yesterdayKey);
 
   try {
     const supabase = createRouteHandlerClient();

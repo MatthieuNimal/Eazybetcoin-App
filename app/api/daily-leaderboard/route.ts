@@ -13,11 +13,13 @@ export async function GET(request: Request) {
     if (day) {
       dayKey = day;
     } else {
-      const parisTime = new Date().toLocaleString('en-US', {
+      // Get today's date in Europe/Paris timezone using en-CA for YYYY-MM-DD format
+      dayKey = new Date().toLocaleString('en-CA', {
         timeZone: 'Europe/Paris',
-      });
-      const parisDate = new Date(parisTime);
-      dayKey = parisDate.toISOString().split('T')[0];
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).split(',')[0];
     }
 
     const { data: leaderboard, error: leaderboardError } = await supabase.rpc(
