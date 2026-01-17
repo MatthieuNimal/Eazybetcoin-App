@@ -5,7 +5,20 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient();
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const authHeader = request.headers.get('authorization');
+    let user = null;
+    let authError = null;
+
+    if (authHeader?.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const { data, error } = await supabase.auth.getUser(token);
+      user = data.user;
+      authError = error;
+    } else {
+      const { data, error } = await supabase.auth.getUser();
+      user = data.user;
+      authError = error;
+    }
 
     if (authError || !user) {
       console.error('[DAILY_REWARD_CLAIM] Auth error:', authError);

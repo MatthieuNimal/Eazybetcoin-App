@@ -75,11 +75,19 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
 
   const fetchRewardStatus = useCallback(async () => {
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch('/api/daily-reward/status', {
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
       });
       const data = await response.json();
 
@@ -129,12 +137,20 @@ export function DailyLeaderboardModal({ open, onOpenChange }: DailyLeaderboardMo
 
     setClaimingReward(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+
+      if (session?.access_token) {
+        headers['Authorization'] = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch('/api/daily-reward/claim', {
         method: 'POST',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
       });
       const data = await response.json();
 
