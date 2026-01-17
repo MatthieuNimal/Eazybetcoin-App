@@ -67,9 +67,10 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Get user's diamonds from yesterday's daily_diamond_ledger
     const { data: leaderboardData, error: leaderboardError } = await supabase
-      .from('daily_leaderboard_entries')
-      .select('diamonds_won')
+      .from('daily_diamond_ledger')
+      .select('amount')
       .eq('day_key', yesterdayKey)
       .eq('user_id', user.id);
 
@@ -102,11 +103,12 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const userDiamonds = leaderboardData.reduce((sum, entry) => sum + (entry.diamonds_won || 0), 0);
+    const userDiamonds = leaderboardData.reduce((sum, entry) => sum + (entry.amount || 0), 0);
 
+    // Get all entries for ranking calculation
     const { data: allEntries, error: allEntriesError } = await supabase
-      .from('daily_leaderboard_entries')
-      .select('user_id, diamonds_won')
+      .from('daily_diamond_ledger')
+      .select('user_id, amount')
       .eq('day_key', yesterdayKey);
 
     if (allEntriesError) {
@@ -126,14 +128,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Aggregate total diamonds per user
     const userTotals = allEntries.reduce((acc: any, entry) => {
       if (!acc[entry.user_id]) {
         acc[entry.user_id] = 0;
       }
-      acc[entry.user_id] += entry.diamonds_won || 0;
+      acc[entry.user_id] += entry.amount || 0;
       return acc;
     }, {});
 
+    // Sort users by total diamonds and get ranks
     const sortedUsers = Object.entries(userTotals)
       .sort(([, a]: any, [, b]: any) => b - a)
       .map(([userId]) => userId);
