@@ -168,11 +168,11 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
       if (result.tokens_earned_today !== undefined) {
-        const steps = 30;
+        const steps = 40;
         const increment = (result.tokens_earned_today - currentEarned) / steps;
 
         for (let i = 0; i <= steps; i++) {
-          await new Promise(resolve => setTimeout(resolve, 30));
+          await new Promise(resolve => setTimeout(resolve, 20));
           const currentValue = currentEarned + (increment * i);
           setStatus({
             tokens_earned_today: Math.round(currentValue),
@@ -250,39 +250,59 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
           </div>
         ) : (
           <>
-            <div className="mb-3 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-medium">
-                  {status?.tokens_earned_today?.toLocaleString('fr-FR') || 0} / {status?.daily_limit?.toLocaleString('fr-FR') || 21000}
-                </span>
-                {status?.next_reset_at && (
-                  <div className="flex items-center gap-1 text-slate-400">
-                    <Clock className="w-3 h-3" />
-                    <span className="text-xs">{formatTimeUntilReset(status.next_reset_at)}</span>
-                  </div>
-                )}
-              </div>
+            <div className="mb-3 space-y-3">
+              <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700/50">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-slate-300 font-bold text-base">
+                    Progrès journalier
+                  </span>
+                  {status?.next_reset_at && (
+                    <div className="flex items-center gap-1.5 text-slate-400 bg-slate-800/80 px-2.5 py-1 rounded-full">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span className="text-xs font-medium">{formatTimeUntilReset(status.next_reset_at)}</span>
+                    </div>
+                  )}
+                </div>
 
-              <div className="relative w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
-                <motion.div
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-full"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progressPercentage}%` }}
-                  transition={{ duration: 0.5, ease: 'easeOut' }}
-                />
-                {progressPercentage >= 100 && (
+                <div className="flex items-center justify-center mb-2">
+                  <span className="text-3xl font-black bg-gradient-to-r from-yellow-300 via-orange-400 to-yellow-300 bg-clip-text text-transparent">
+                    {status?.tokens_earned_today?.toLocaleString('fr-FR') || 0}
+                  </span>
+                  <span className="text-slate-500 text-lg font-semibold mx-2">/</span>
+                  <span className="text-xl font-bold text-slate-400">
+                    {status?.daily_limit?.toLocaleString('fr-FR') || 21000}
+                  </span>
+                </div>
+
+                <div className="relative w-full h-4 bg-slate-900 rounded-full overflow-hidden border-2 border-slate-700 shadow-inner">
                   <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                    animate={{
-                      x: ['-100%', '100%'],
+                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-full shadow-lg"
+                    style={{
+                      boxShadow: '0 0 15px rgba(251, 191, 36, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.3)'
                     }}
-                    transition={{
-                      duration: 1.5,
-                      repeat: Infinity,
-                      ease: 'linear',
-                    }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressPercentage}%` }}
+                    transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                   />
-                )}
+                  {progressPercentage >= 100 && (
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                      animate={{
+                        x: ['-100%', '100%'],
+                      }}
+                      transition={{
+                        duration: 1.5,
+                        repeat: Infinity,
+                        ease: 'linear',
+                      }}
+                    />
+                  )}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                      {Math.round(progressPercentage)}%
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {status?.is_limit_reached && (

@@ -46,9 +46,9 @@ export async function POST(request: NextRequest) {
 
     console.log('[TAP_EARN_POST] Request payload:', { taps, userId });
 
-    if (taps < 1 || taps > 10) {
+    if (taps < 1 || !Number.isInteger(taps)) {
       console.error('[TAP_EARN_POST] Invalid taps:', taps);
-      return createErrorResponse('Invalid number of taps (must be 1-10)', 400);
+      return createErrorResponse('Invalid number of taps (must be >= 1)', 400);
     }
 
     const tokensToAdd = taps * TOKENS_PER_TAP;
