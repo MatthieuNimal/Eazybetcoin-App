@@ -544,35 +544,52 @@ export async function earnTokens(taps: number = 1) {
   console.log('[earnTokens] ========== START ==========');
   console.log('[earnTokens] Called with taps:', taps);
 
-  const { data: { session }, error: authError } = await supabase.auth.getSession();
-  console.log('[earnTokens] Auth check:', { hasSession: !!session, userId: session?.user?.id, authError });
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  console.log('[earnTokens] Auth check:', { hasUser: !!user, userId: user?.id, authError });
 
-  if (!session?.access_token) {
-    console.error('[earnTokens] No session or access token found!');
-    throw new Error('Tu dois être connecté pour gagner des jetons');
+  if (!user) {
+    console.error('[earnTokens] No user found!');
+    throw new Error('Non authentifié');
   }
 
-  console.log('[earnTokens] Calling API endpoint with auth token...');
-  const response = await fetch('/api/user/tap-earn', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ taps }),
-  });
+  const tokensEarned = taps * 1;
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
-    console.error('[earnTokens] API error:', errorData);
-    throw new Error(errorData.error || 'Erreur lors de la mise à jour des jetons');
+  console.log('[earnTokens] Tokens to earn:', tokensEarned);
+
+  console.log('[earnTokens] Calling increment_tokens RPC...');
+  const { data: newBalance, error: updateError } = await supabase
+    .rpc('increment_tokens', {
+      p_user_id: user.id,
+      p_amount: tokensEarned
+    });
+
+  console.log('[earnTokens] RPC result:', { newBalance, updateError });
+
+  if (updateError) {
+    console.error('[earnTokens] RPC error details:', JSON.stringify(updateError));
+    throw new Error('Erreur lors de la mise à jour des jetons: ' + updateError.message);
   }
 
-  const result = await response.json();
+  console.log('[earnTokens] Inserting tap record...');
+  const { error: insertError } = await supabase
+    .from('tap_earnings')
+    .insert({
+      user_id: user.id,
+      tokens_earned: tokensEarned,
+    });
+
+  console.log('[earnTokens] Insert result:', { insertError });
+
+  const result = {
+    tokens_earned: tokensEarned,
+    new_balance: newBalance,
+    remaining_taps: null,
+  };
+
   console.log('[earnTokens] ========== SUCCESS ==========');
-  console.log('[earnTokens] Response data:', result);
+  console.log('[earnTokens] Returning:', result);
 
-  return result.data || result;
+  return result;
 }
 
 export async function getLeaderboard(limit: number = 100, offset: number = 0) {
