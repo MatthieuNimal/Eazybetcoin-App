@@ -1,22 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from './supabase-client';
 import { NextRequest } from 'next/server';
-
-function getSupabaseServerAuth() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase environment variables');
-  }
-
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
 
 export async function getAuthUser(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
@@ -27,25 +10,13 @@ export async function getAuthUser(request: NextRequest) {
 
   const token = authHeader.replace('Bearer ', '');
 
-  try {
-    const supabase = getSupabaseServerAuth();
-    const { data: { user }, error } = await supabase.auth.getUser(token);
+  const { data: { user }, error } = await supabase.auth.getUser(token);
 
-    if (error) {
-      console.error('[AUTH_UTILS] Token validation error:', error.message);
-      return { user: null, error: 'Invalid or expired token' };
-    }
-
-    if (!user) {
-      console.error('[AUTH_UTILS] No user found for token');
-      return { user: null, error: 'Invalid or expired token' };
-    }
-
-    return { user, error: null };
-  } catch (err) {
-    console.error('[AUTH_UTILS] Unexpected error during auth:', err);
-    return { user: null, error: 'Authentication error' };
+  if (error || !user) {
+    return { user: null, error: 'Invalid or expired token' };
   }
+
+  return { user, error: null };
 }
 
 export async function requireAuth(request: NextRequest) {

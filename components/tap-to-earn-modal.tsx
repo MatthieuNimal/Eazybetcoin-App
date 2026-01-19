@@ -44,7 +44,6 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [isCollecting, setIsCollecting] = useState(false);
   const [status, setStatus] = useState<TapEarnStatus | null>(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
 
   const fetchStatus = async () => {
@@ -141,12 +140,12 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     if (isCollecting || tapCount === 0 || status?.is_limit_reached) return;
 
     setIsCollecting(true);
-    setErrorMessage(null);
 
     const tapsToCollect = tapCount;
+    const tokensToEarn = tapsToCollect * 1;
 
     try {
-      console.log(`[Tap-to-Earn] Starting collection: ${tapsToCollect} taps`);
+      console.log(`[Tap-to-Earn] Starting collection: ${tapsToCollect} taps = ${tokensToEarn} tokens`);
       console.log('[Tap-to-Earn] Current profile tokens:', profile?.tokens);
 
       const coinCount = 5;
@@ -165,15 +164,17 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       const result = await earnTokens(tapsToCollect);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
-      setStatus({
-        tokens_earned_today: result.tokens_earned_today || 0,
-        daily_limit: result.daily_limit || 21000,
-        remaining: result.remaining || 0,
-        is_limit_reached: result.is_limit_reached || false,
-        last_tap_at: new Date().toISOString(),
-        next_reset_at: status?.next_reset_at || null,
-      });
-      console.log('[Tap-to-Earn] Status updated - Gauge:', result.tokens_earned_today, '/', result.daily_limit);
+      if (result.tokens_earned_today !== undefined) {
+        setStatus({
+          tokens_earned_today: result.tokens_earned_today,
+          daily_limit: result.daily_limit,
+          remaining: result.remaining,
+          is_limit_reached: result.is_limit_reached,
+          last_tap_at: new Date().toISOString(),
+          next_reset_at: status?.next_reset_at || null,
+        });
+        console.log('[Tap-to-Earn] Status updated - Gauge:', result.tokens_earned_today, '/', result.daily_limit);
+      }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
@@ -181,7 +182,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('tokens-earned', {
-          detail: { amount: result.tokens_earned || 0 }
+          detail: { amount: tokensToEarn }
         }));
       }
 
@@ -196,18 +197,8 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.error('[Tap-to-Earn] Error earning tokens:', error);
       console.error('[Tap-to-Earn] Error details:', error.message);
 
-      let errorMsg = 'Erreur lors de la récupération des jetons';
+      alert(error.message || 'Erreur lors de la récupération des jetons');
 
-      if (error.message?.includes('UNAUTHORIZED') || error.message?.includes('connecté')) {
-        errorMsg = 'Tu dois être connecté pour gagner des jetons';
-      } else if (error.message?.includes('LIMIT_REACHED') || error.message?.includes('limite')) {
-        errorMsg = 'Limite quotidienne atteinte';
-      } else if (error.message) {
-        errorMsg = error.message;
-      }
-
-      setErrorMessage(errorMsg);
-      setFlyingCoins([]);
       setIsCollecting(false);
     }
   };
@@ -282,18 +273,6 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                   </p>
                   <p className="text-slate-400 text-xs mt-1">
                     Revenez demain pour gagner plus de jetons
-                  </p>
-                </motion.div>
-              )}
-
-              {errorMessage && (
-                <motion.div
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center"
-                >
-                  <p className="text-red-400 text-sm font-semibold">
-                    {errorMessage}
                   </p>
                 </motion.div>
               )}
