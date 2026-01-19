@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { Clock } from 'lucide-react';
 
 interface TapToEarnModalProps {
   open: boolean;
@@ -24,6 +25,15 @@ interface FlyingCoin {
   startY: number;
 }
 
+interface TapEarnStatus {
+  tokens_earned_today: number;
+  daily_limit: number;
+  remaining: number;
+  is_limit_reached: boolean;
+  last_tap_at: string | null;
+  next_reset_at: string | null;
+}
+
 export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [tapCount, setTapCount] = useState(0);
   const [activeTaps, setActiveTaps] = useState(0);
@@ -32,10 +42,55 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
   const [showButton, setShowButton] = useState(true);
+  const [status, setStatus] = useState<TapEarnStatus | null>(null);
+  const [isLoadingStatus, setIsLoadingStatus] = useState(true);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
 
+  const fetchStatus = async () => {
+    try {
+      setIsLoadingStatus(true);
+      const response = await fetch('/api/user/tap-earn', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setStatus(data);
+      }
+    } catch (error) {
+      console.error('[TAP_TO_EARN_MODAL] Error fetching status:', error);
+    } finally {
+      setIsLoadingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open) {
+      fetchStatus();
+    }
+  }, [open]);
+
+  const formatTimeUntilReset = (resetTime: string | null) => {
+    if (!resetTime) return '';
+
+    const now = new Date();
+    const reset = new Date(resetTime);
+    const diff = reset.getTime() - now.getTime();
+
+    if (diff <= 0) return 'Bientôt disponible';
+
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+    return `${hours}h ${minutes}m`;
+  };
+
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (activeTaps >= 3) return;
+    if (activeTaps >= 3 || status?.is_limit_reached) return;
 
     setTapCount((prev) => prev + 1);
     setActiveTaps((prev) => prev + 1);
@@ -70,7 +125,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   };
 
   const handleCollect = async () => {
-    if (isCollecting || tapCount === 0) return;
+    if (isCollecting || tapCount === 0 || status?.is_limit_reached) return;
 
     setIsCollecting(true);
     setShowButton(false);
@@ -83,6 +138,17 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
       const result = await earnTokens(tapCount);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
+
+      if (result.tokens_earned_today !== undefined) {
+        setStatus({
+          tokens_earned_today: result.tokens_earned_today,
+          daily_limit: result.daily_limit,
+          remaining: result.remaining,
+          is_limit_reached: result.is_limit_reached,
+          last_tap_at: new Date().toISOString(),
+          next_reset_at: status?.next_reset_at || null,
+        });
+      }
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
@@ -113,7 +179,10 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       setIsCollecting(false);
       setTapCount(0);
       setShowButton(true);
-      onOpenChange(false);
+
+      if (!result.is_limit_reached) {
+        onOpenChange(false);
+      }
 
       console.log('[Tap-to-Earn] Collection complete');
     } catch (error: any) {
@@ -125,6 +194,10 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     }
   };
 
+  const progressPercentage = status
+    ? (status.tokens_earned_today / status.daily_limit) * 100
+    : 0;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border-2 border-slate-700/50 text-white max-w-md backdrop-blur-xl shadow-2xl">
@@ -133,11 +206,70 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             Gagnez des Jetons
           </DialogTitle>
           <p className="text-slate-400 text-center text-sm mt-2">
-            Tapez rapidement pour accumuler des récompenses
+            {status?.is_limit_reached
+              ? 'Limite quotidienne atteinte'
+              : 'Tapez rapidement pour accumuler des récompenses'}
           </p>
         </DialogHeader>
 
-        <div className="py-10">
+        {isLoadingStatus ? (
+          <div className="py-20 flex items-center justify-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400"></div>
+          </div>
+        ) : (
+          <>
+            <div className="mb-6 space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-300 font-medium">
+                  {status?.tokens_earned_today?.toLocaleString('fr-FR') || 0} / {status?.daily_limit?.toLocaleString('fr-FR') || 21000} jetons
+                </span>
+                {status?.next_reset_at && (
+                  <div className="flex items-center gap-1 text-slate-400">
+                    <Clock className="w-3 h-3" />
+                    <span className="text-xs">{formatTimeUntilReset(status.next_reset_at)}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                <motion.div
+                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-full"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressPercentage}%` }}
+                  transition={{ duration: 0.5, ease: 'easeOut' }}
+                />
+                {progressPercentage >= 100 && (
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                    animate={{
+                      x: ['-100%', '100%'],
+                    }}
+                    transition={{
+                      duration: 1.5,
+                      repeat: Infinity,
+                      ease: 'linear',
+                    }}
+                  />
+                )}
+              </div>
+
+              {status?.is_limit_reached && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center"
+                >
+                  <p className="text-red-400 text-sm font-semibold">
+                    Limite quotidienne atteinte
+                  </p>
+                  <p className="text-slate-400 text-xs mt-1">
+                    Revenez demain pour gagner plus de jetons
+                  </p>
+                </motion.div>
+              )}
+            </div>
+
+            <div className="py-10">
           <motion.div
             className="text-center mb-8 relative"
             animate={{
@@ -239,21 +371,23 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             </AnimatePresence>
           </motion.div>
 
-          <motion.p
-            className="text-center text-slate-400 mt-8 text-sm font-medium"
-            animate={{
-              opacity: [0.5, 1, 0.5],
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          >
-            Tapez sur le logo pour gagner des jetons
-          </motion.p>
+          {!status?.is_limit_reached && (
+            <motion.p
+              className="text-center text-slate-400 mt-8 text-sm font-medium"
+              animate={{
+                opacity: [0.5, 1, 0.5],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            >
+              Tapez sur le logo pour gagner des jetons
+            </motion.p>
+          )}
 
-          {tapCount > 0 && showButton && (
+          {tapCount > 0 && showButton && !status?.is_limit_reached && (
             <motion.div
               className="flex justify-center mt-6"
               initial={{ opacity: 0, y: 10 }}
@@ -282,6 +416,8 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             </motion.div>
           )}
         </div>
+          </>
+        )}
 
         <AnimatePresence>
           {flyingCoins.map((coin, index) => (

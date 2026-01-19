@@ -1,14 +1,29 @@
 import { NextRequest } from 'next/server';
-import { supabase } from '@/lib/supabase-client';
+import { createClient } from '@supabase/supabase-js';
 import { requireAuth, createErrorResponse, createSuccessResponse } from '@/lib/auth-utils';
 
 const TOKENS_PER_TAP = 1;
-const MAX_TAPS_PER_DAY = 100;
+const DAILY_TOKEN_LIMIT = 21000;
+
+function getSupabaseAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    }
+  );
+}
 
 export async function POST(request: NextRequest) {
   try {
     const { user, response } = await requireAuth(request);
     if (response) return response;
+
+    const supabaseAdmin = getSupabaseAdmin();
 
     const body = await request.json();
     const { taps = 1 } = body;
@@ -17,77 +32,49 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Invalid number of taps (must be 1-10)', 400);
     }
 
-    // Check daily tap limit
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const tokensToAdd = taps * TOKENS_PER_TAP;
 
-    const { data: todayTaps, error: tapsError } = await supabase
-      .from('tap_earnings')
-      .select('tokens_earned')
-      .eq('user_id', user!.id)
-      .gte('created_at', today.toISOString());
+    const { data, error } = await supabaseAdmin.rpc('increment_tap_earn_tokens', {
+      p_user_id: user!.id,
+      p_tokens_to_add: tokensToAdd
+    });
 
-    if (tapsError) {
-      console.error('Tap earnings fetch error:', tapsError);
-      return createErrorResponse('Failed to check tap limit', 500);
+    if (error) {
+      console.error('[TAP_EARN_POST] Error calling increment_tap_earn_tokens:', error);
+      return createErrorResponse('Failed to process tap', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
-
-    if (totalTapsCountToday >= MAX_TAPS_PER_DAY) {
-      return createErrorResponse('Daily tap limit reached. Come back tomorrow!', 429);
+    if (!data || data.length === 0) {
+      return createErrorResponse('Failed to process tap', 500);
     }
 
-    const remainingTaps = MAX_TAPS_PER_DAY - totalTapsCountToday;
-    const actualTaps = Math.min(taps, remainingTaps);
-    const tokensEarned = actualTaps * TOKENS_PER_TAP;
+    const result = data[0];
 
-    // Get current profile
-    const { data: profile, error: profileError } = await supabase
+    if (!result.success) {
+      if (result.is_limit_reached) {
+        return createErrorResponse('Limite quotidienne atteinte', 429);
+      }
+      return createErrorResponse(result.message || 'Failed to add tokens', 400);
+    }
+
+    const { data: profile } = await supabaseAdmin
       .from('profiles')
       .select('tokens')
       .eq('id', user!.id)
       .maybeSingle();
 
-    if (profileError || !profile) {
-      return createErrorResponse('Profile not found', 404);
-    }
-
-    // Update tokens and record earning
-    const { error: updateError } = await supabase
-      .from('profiles')
-      .update({ tokens: profile.tokens + tokensEarned })
-      .eq('id', user!.id);
-
-    if (updateError) {
-      console.error('Token update error:', updateError);
-      return createErrorResponse('Failed to update tokens', 500);
-    }
-
-    // Record tap earning
-    const { error: recordError } = await supabase
-      .from('tap_earnings')
-      .insert({
-        user_id: user!.id,
-        tokens_earned: tokensEarned,
-      });
-
-    if (recordError) {
-      console.error('Tap record error:', recordError);
-      // Don't fail if recording fails, tokens already updated
-    }
-
     return createSuccessResponse({
-      message: 'Tokens earned!',
-      tokens_earned: tokensEarned,
-      new_balance: profile.tokens + tokensEarned,
-      taps_used: actualTaps,
-      remaining_taps: remainingTaps - actualTaps,
+      message: result.message,
+      tokens_earned: result.tokens_added,
+      new_balance: profile?.tokens || 0,
+      tokens_earned_today: result.tokens_earned_today,
+      daily_limit: result.daily_limit,
+      remaining: result.remaining,
+      is_limit_reached: result.is_limit_reached,
     });
 
   } catch (error: any) {
-    console.error('Tap-to-earn error:', error);
+    console.error('[TAP_EARN_POST] Unexpected error:', error);
     return createErrorResponse('Internal server error', 500);
   }
 }
@@ -97,34 +84,41 @@ export async function GET(request: NextRequest) {
     const { user, response } = await requireAuth(request);
     if (response) return response;
 
-    // Get today's tap count
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const supabaseAdmin = getSupabaseAdmin();
 
-    const { data: todayTaps, error } = await supabase
-      .from('tap_earnings')
-      .select('tokens_earned')
-      .eq('user_id', user!.id)
-      .gte('created_at', today.toISOString());
+    const { data, error } = await supabaseAdmin.rpc('get_tap_earn_status', {
+      p_user_id: user!.id
+    });
 
     if (error) {
-      console.error('Tap earnings fetch error:', error);
-      return createErrorResponse('Failed to fetch tap stats', 500);
+      console.error('[TAP_EARN_GET] Error fetching status:', error);
+      return createErrorResponse('Failed to fetch tap status', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
+    if (!data || data.length === 0) {
+      return createSuccessResponse({
+        tokens_earned_today: 0,
+        daily_limit: DAILY_TOKEN_LIMIT,
+        remaining: DAILY_TOKEN_LIMIT,
+        is_limit_reached: false,
+        last_tap_at: null,
+        next_reset_at: null,
+      });
+    }
+
+    const status = data[0];
 
     return createSuccessResponse({
-      taps_used: totalTapsCountToday,
-      taps_remaining: MAX_TAPS_PER_DAY - totalTapsCountToday,
-      max_taps: MAX_TAPS_PER_DAY,
-      tokens_per_tap: TOKENS_PER_TAP,
-      total_tokens_earned_today: totalTapsToday,
+      tokens_earned_today: status.tokens_earned_today,
+      daily_limit: status.daily_limit,
+      remaining: status.remaining,
+      is_limit_reached: status.is_limit_reached,
+      last_tap_at: status.last_tap_at,
+      next_reset_at: status.next_reset_at,
     });
 
   } catch (error: any) {
-    console.error('Tap stats error:', error);
+    console.error('[TAP_EARN_GET] Unexpected error:', error);
     return createErrorResponse('Internal server error', 500);
   }
 }
