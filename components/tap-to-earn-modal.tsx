@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
+import { supabase } from '@/lib/supabase-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { Clock } from 'lucide-react';
@@ -48,17 +49,29 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const fetchStatus = async () => {
     try {
       setIsLoadingStatus(true);
+
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        console.error('[TAP_TO_EARN_MODAL] No session found');
+        setIsLoadingStatus(false);
+        return;
+      }
+
       const response = await fetch('/api/user/tap-earn', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
         },
-        credentials: 'include',
       });
 
       if (response.ok) {
-        const data = await response.json();
+        const result = await response.json();
+        const data = result.data || result;
         setStatus(data);
+      } else {
+        console.error('[TAP_TO_EARN_MODAL] Failed to fetch status:', response.status);
       }
     } catch (error) {
       console.error('[TAP_TO_EARN_MODAL] Error fetching status:', error);
