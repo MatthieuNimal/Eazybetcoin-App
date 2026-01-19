@@ -145,6 +145,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
     const tapsToCollect = tapCount;
     const tokensToEarn = tapsToCollect * 1;
+    const currentEarned = status?.tokens_earned_today || 0;
 
     try {
       console.log(`[Tap-to-Earn] Starting collection: ${tapsToCollect} taps = ${tokensToEarn} tokens`);
@@ -167,6 +168,22 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
       if (result.tokens_earned_today !== undefined) {
+        const steps = 30;
+        const increment = (result.tokens_earned_today - currentEarned) / steps;
+
+        for (let i = 0; i <= steps; i++) {
+          await new Promise(resolve => setTimeout(resolve, 30));
+          const currentValue = currentEarned + (increment * i);
+          setStatus({
+            tokens_earned_today: Math.round(currentValue),
+            daily_limit: result.daily_limit,
+            remaining: result.remaining - Math.round(currentValue - currentEarned),
+            is_limit_reached: result.is_limit_reached,
+            last_tap_at: new Date().toISOString(),
+            next_reset_at: status?.next_reset_at || null,
+          });
+        }
+
         setStatus({
           tokens_earned_today: result.tokens_earned_today,
           daily_limit: result.daily_limit,
@@ -175,6 +192,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
           last_tap_at: new Date().toISOString(),
           next_reset_at: status?.next_reset_at || null,
         });
+
         console.log('[Tap-to-Earn] Status updated - Gauge:', result.tokens_earned_today, '/', result.daily_limit);
       }
 
@@ -188,7 +206,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
         }));
       }
 
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       setFlyingCoins([]);
       setTapCount(0);
@@ -214,28 +232,28 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border-2 border-slate-700/50 text-white max-w-md backdrop-blur-xl shadow-2xl">
-        <DialogHeader>
-          <DialogTitle className="text-3xl font-bold text-center bg-gradient-to-r from-yellow-200 via-yellow-400 to-yellow-200 bg-clip-text text-transparent">
+      <DialogContent className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border-2 border-slate-700/50 text-white max-w-md backdrop-blur-xl shadow-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="pb-2">
+          <DialogTitle className="text-2xl font-bold text-center bg-gradient-to-r from-yellow-200 via-yellow-400 to-yellow-200 bg-clip-text text-transparent">
             Gagnez des Jetons
           </DialogTitle>
-          <p className="text-slate-400 text-center text-sm mt-2">
+          <p className="text-slate-400 text-center text-xs mt-1">
             {status?.is_limit_reached
               ? 'Limite quotidienne atteinte'
-              : 'Tapez rapidement pour accumuler des récompenses'}
+              : 'Tapez rapidement pour accumuler'}
           </p>
         </DialogHeader>
 
         {isLoadingStatus ? (
-          <div className="py-20 flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-400"></div>
+          <div className="py-12 flex items-center justify-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-yellow-400"></div>
           </div>
         ) : (
           <>
-            <div className="mb-6 space-y-3">
-              <div className="flex items-center justify-between text-sm">
+            <div className="mb-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-300 font-medium">
-                  {status?.tokens_earned_today?.toLocaleString('fr-FR') || 0} / {status?.daily_limit?.toLocaleString('fr-FR') || 21000} jetons
+                  {status?.tokens_earned_today?.toLocaleString('fr-FR') || 0} / {status?.daily_limit?.toLocaleString('fr-FR') || 21000}
                 </span>
                 {status?.next_reset_at && (
                   <div className="flex items-center gap-1 text-slate-400">
@@ -245,7 +263,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                 )}
               </div>
 
-              <div className="relative w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div className="relative w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
                 <motion.div
                   className="absolute inset-y-0 left-0 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-full"
                   initial={{ width: 0 }}
@@ -271,13 +289,13 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center"
+                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-2 text-center"
                 >
-                  <p className="text-red-400 text-sm font-semibold">
+                  <p className="text-red-400 text-xs font-semibold">
                     Limite quotidienne atteinte
                   </p>
-                  <p className="text-slate-400 text-xs mt-1">
-                    Revenez demain pour gagner plus de jetons
+                  <p className="text-slate-400 text-xs mt-0.5">
+                    Revenez demain
                   </p>
                 </motion.div>
               )}
@@ -287,38 +305,38 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center"
+                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-2 text-center"
                 >
-                  <p className="text-red-400 text-sm font-semibold">
+                  <p className="text-red-400 text-xs font-semibold">
                     Erreur
                   </p>
-                  <p className="text-slate-400 text-xs mt-1">
+                  <p className="text-slate-400 text-xs mt-0.5">
                     {errorMessage}
                   </p>
                 </motion.div>
               )}
             </div>
 
-            <div className="py-10">
+            <div className="py-4">
           <motion.div
-            className="text-center mb-8 relative"
+            className="text-center mb-4 relative"
             animate={{
               scale: tapCount > 0 ? [1, 1.05, 1] : 1,
             }}
             transition={{ duration: 0.3 }}
           >
-            <div className="absolute inset-0 blur-2xl bg-yellow-400/20 rounded-full"></div>
-            <p className="text-6xl font-black bg-gradient-to-br from-yellow-300 via-yellow-400 to-orange-500 bg-clip-text text-transparent drop-shadow-lg relative z-10">
+            <div className="absolute inset-0 blur-xl bg-yellow-400/20 rounded-full"></div>
+            <p className="text-4xl font-black bg-gradient-to-br from-yellow-300 via-yellow-400 to-orange-500 bg-clip-text text-transparent drop-shadow-lg relative z-10">
               {tapCount}
             </p>
-            <p className="text-slate-400 mt-3 text-sm font-medium tracking-wide uppercase relative z-10">
+            <p className="text-slate-400 mt-1 text-xs font-medium tracking-wide uppercase relative z-10">
               Jetons gagnés
             </p>
           </motion.div>
 
           <motion.div
             onClick={handleTap}
-            className="relative mx-auto w-56 h-56 rounded-full cursor-pointer select-none flex items-center justify-center overflow-visible"
+            className="relative mx-auto w-44 h-44 rounded-full cursor-pointer select-none flex items-center justify-center overflow-visible"
             style={{
               userSelect: 'none',
             }}
@@ -333,9 +351,9 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
             <motion.div
               key={rotationKey}
-              className="absolute inset-0 rounded-full flex items-center justify-center bg-gradient-to-br from-white to-slate-100 p-8 shadow-2xl"
+              className="absolute inset-0 rounded-full flex items-center justify-center bg-gradient-to-br from-white to-slate-100 p-6 shadow-2xl"
               style={{
-                boxShadow: '0 0 0 4px rgba(245, 193, 68, 0.2), 0 20px 60px rgba(0, 0, 0, 0.5)',
+                boxShadow: '0 0 0 3px rgba(245, 193, 68, 0.2), 0 15px 40px rgba(0, 0, 0, 0.5)',
               }}
               initial={{
                 scale: 1,
@@ -344,9 +362,9 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                 rotateZ: 360,
                 scale: [1, 1.1, 1],
                 boxShadow: [
-                  '0 0 0 4px rgba(245, 193, 68, 0.2), 0 20px 60px rgba(0, 0, 0, 0.5)',
-                  '0 0 0 8px rgba(245, 193, 68, 0.5), 0 0 80px rgba(245, 193, 68, 0.6), 0 20px 80px rgba(0, 0, 0, 0.5)',
-                  '0 0 0 4px rgba(245, 193, 68, 0.2), 0 20px 60px rgba(0, 0, 0, 0.5)',
+                  '0 0 0 3px rgba(245, 193, 68, 0.2), 0 15px 40px rgba(0, 0, 0, 0.5)',
+                  '0 0 0 6px rgba(245, 193, 68, 0.5), 0 0 60px rgba(245, 193, 68, 0.6), 0 15px 60px rgba(0, 0, 0, 0.5)',
+                  '0 0 0 3px rgba(245, 193, 68, 0.2), 0 15px 40px rgba(0, 0, 0, 0.5)',
                 ],
               }}
               transition={{
@@ -357,8 +375,8 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
               <Image
                 src="/Logo EZBC .png"
                 alt="EZBC Logo"
-                width={160}
-                height={160}
+                width={120}
+                height={120}
                 className="pointer-events-none drop-shadow-lg"
                 priority
               />
@@ -368,14 +386,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
               {floatingTexts.map((text) => (
                 <motion.div
                   key={text.id}
-                  className="absolute text-3xl font-black pointer-events-none"
+                  className="absolute text-2xl font-black pointer-events-none"
                   style={{
                     left: text.x,
                     top: text.y,
                     background: 'linear-gradient(135deg, #FDE047, #FACC15, #F59E0B)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
-                    filter: 'drop-shadow(0 0 12px rgba(245, 193, 68, 0.9))',
+                    filter: 'drop-shadow(0 0 8px rgba(245, 193, 68, 0.9))',
                   }}
                   initial={{
                     opacity: 1,
@@ -384,14 +402,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                   }}
                   animate={{
                     opacity: 0,
-                    y: -50,
-                    scale: 1.4,
+                    y: -40,
+                    scale: 1.2,
                   }}
                   exit={{
                     opacity: 0,
                   }}
                   transition={{
-                    duration: 0.8,
+                    duration: 0.7,
                     ease: [0.16, 1, 0.3, 1],
                   }}
                 >
@@ -403,7 +421,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
           {!status?.is_limit_reached && (
             <motion.p
-              className="text-center text-slate-400 mt-8 text-sm font-medium"
+              className="text-center text-slate-400 mt-4 text-xs font-medium"
               animate={{
                 opacity: [0.5, 1, 0.5],
               }}
@@ -413,13 +431,13 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                 ease: 'easeInOut',
               }}
             >
-              Tapez sur le logo pour gagner des jetons
+              Tapez sur le logo
             </motion.p>
           )}
 
           {(tapCount > 0 || isCollecting) && !status?.is_limit_reached && (
             <motion.div
-              className="flex justify-center mt-6"
+              className="flex justify-center mt-4"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
@@ -427,14 +445,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             >
               <motion.button
                 onClick={handleCollect}
-                className="relative px-6 py-3 text-white font-bold text-sm rounded-full overflow-hidden shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
+                className="relative px-5 py-2.5 text-white font-bold text-sm rounded-full overflow-hidden shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
                 style={{
                   background: 'linear-gradient(135deg, #C1322B, #8A2BE2, #007BFF)',
                 }}
                 whileHover={!isCollecting ? {
                   scale: 1.05,
                   background: 'linear-gradient(135deg, #E03E34, #A040F0, #1A8FFF)',
-                  boxShadow: '0 0 25px rgba(138, 43, 226, 0.7), 0 10px 30px rgba(0, 0, 0, 0.4)',
+                  boxShadow: '0 0 20px rgba(138, 43, 226, 0.7), 0 8px 25px rgba(0, 0, 0, 0.4)',
                 } : {}}
                 whileTap={!isCollecting ? {
                   scale: 0.95,
@@ -463,12 +481,12 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
           {flyingCoins.map((coin, index) => (
             <motion.div
               key={coin.id}
-              className="absolute w-6 h-6 rounded-full pointer-events-none z-50"
+              className="absolute w-5 h-5 rounded-full pointer-events-none z-50"
               style={{
                 background: 'linear-gradient(135deg, #FDE047, #F59E0B)',
-                boxShadow: '0 0 15px rgba(245, 193, 68, 0.8)',
+                boxShadow: '0 0 12px rgba(245, 193, 68, 0.8)',
                 left: '50%',
-                bottom: '20%',
+                bottom: '25%',
               }}
               initial={{
                 opacity: 1,
@@ -478,16 +496,16 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
               }}
               animate={{
                 opacity: 0,
-                x: 200 + index * 10,
-                y: -250 - index * 15,
-                scale: 1.2,
+                x: 180 + index * 8,
+                y: -200 - index * 12,
+                scale: 1,
               }}
               exit={{
                 opacity: 0,
               }}
               transition={{
-                duration: 0.8,
-                delay: index * 0.1,
+                duration: 0.7,
+                delay: index * 0.08,
                 ease: 'easeOut',
               }}
             />
@@ -499,12 +517,12 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             position: absolute;
             border-radius: 50%;
             background: radial-gradient(circle, rgba(245, 193, 68, 0.8) 0%, rgba(255, 107, 0, 0.4) 50%, transparent 100%);
-            width: 30px;
-            height: 30px;
+            width: 25px;
+            height: 25px;
             animation: ripple-animation 0.6s ease-out;
             pointer-events: none;
             transform: translate(-50%, -50%);
-            filter: blur(4px);
+            filter: blur(3px);
           }
 
           @keyframes ripple-animation {
@@ -516,7 +534,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
               opacity: 0.8;
             }
             100% {
-              transform: translate(-50%, -50%) scale(5);
+              transform: translate(-50%, -50%) scale(4);
               opacity: 0;
             }
           }
