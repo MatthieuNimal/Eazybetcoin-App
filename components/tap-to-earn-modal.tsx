@@ -41,7 +41,6 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [rotationKey, setRotationKey] = useState(0);
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
-  const [showButton, setShowButton] = useState(true);
   const [status, setStatus] = useState<TapEarnStatus | null>(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
@@ -90,7 +89,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   };
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (activeTaps >= 3 || status?.is_limit_reached) return;
+    if (activeTaps >= 3 || status?.is_limit_reached || isCollecting) return;
 
     setTapCount((prev) => prev + 1);
     setActiveTaps((prev) => prev + 1);
@@ -128,31 +127,13 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     if (isCollecting || tapCount === 0 || status?.is_limit_reached) return;
 
     setIsCollecting(true);
-    setShowButton(false);
 
-    const tokensToEarn = tapCount * 1;
+    const tapsToCollect = tapCount;
+    const tokensToEarn = tapsToCollect * 1;
 
     try {
-      console.log(`[Tap-to-Earn] Starting collection: ${tapCount} taps = ${tokensToEarn} tokens`);
+      console.log(`[Tap-to-Earn] Starting collection: ${tapsToCollect} taps = ${tokensToEarn} tokens`);
       console.log('[Tap-to-Earn] Current profile tokens:', profile?.tokens);
-
-      const result = await earnTokens(tapCount);
-      console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
-
-      if (result.tokens_earned_today !== undefined) {
-        setStatus({
-          tokens_earned_today: result.tokens_earned_today,
-          daily_limit: result.daily_limit,
-          remaining: result.remaining,
-          is_limit_reached: result.is_limit_reached,
-          last_tap_at: new Date().toISOString(),
-          next_reset_at: status?.next_reset_at || null,
-        });
-      }
-
-      console.log('[Tap-to-Earn] Refreshing profile...');
-      await refreshProfile();
-      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
@@ -167,6 +148,25 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
       setFlyingCoins(newCoins);
 
+      const result = await earnTokens(tapsToCollect);
+      console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
+
+      if (result.tokens_earned_today !== undefined) {
+        setStatus({
+          tokens_earned_today: result.tokens_earned_today,
+          daily_limit: result.daily_limit,
+          remaining: result.remaining,
+          is_limit_reached: result.is_limit_reached,
+          last_tap_at: new Date().toISOString(),
+          next_reset_at: status?.next_reset_at || null,
+        });
+        console.log('[Tap-to-Earn] Status updated - Gauge:', result.tokens_earned_today, '/', result.daily_limit);
+      }
+
+      console.log('[Tap-to-Earn] Refreshing profile...');
+      await refreshProfile();
+      console.log('[Tap-to-Earn] Profile refreshed, new balance:', result.new_balance);
+
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('tokens-earned', {
           detail: { amount: tokensToEarn }
@@ -176,21 +176,17 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       await new Promise(resolve => setTimeout(resolve, 1500));
 
       setFlyingCoins([]);
-      setIsCollecting(false);
       setTapCount(0);
-      setShowButton(true);
-
-      if (!result.is_limit_reached) {
-        onOpenChange(false);
-      }
+      setIsCollecting(false);
 
       console.log('[Tap-to-Earn] Collection complete');
     } catch (error: any) {
       console.error('[Tap-to-Earn] Error earning tokens:', error);
       console.error('[Tap-to-Earn] Error details:', error.message);
 
+      alert(error.message || 'Erreur lors de la récupération des jetons');
+
       setIsCollecting(false);
-      setShowButton(true);
     }
   };
 
@@ -387,7 +383,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             </motion.p>
           )}
 
-          {tapCount > 0 && showButton && !status?.is_limit_reached && (
+          {(tapCount > 0 || isCollecting) && !status?.is_limit_reached && (
             <motion.div
               className="flex justify-center mt-6"
               initial={{ opacity: 0, y: 10 }}
@@ -397,21 +393,31 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             >
               <motion.button
                 onClick={handleCollect}
-                className="relative px-6 py-3 text-white font-bold text-sm rounded-full overflow-hidden shadow-lg"
+                className="relative px-6 py-3 text-white font-bold text-sm rounded-full overflow-hidden shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
                 style={{
                   background: 'linear-gradient(135deg, #C1322B, #8A2BE2, #007BFF)',
                 }}
-                whileHover={{
+                whileHover={!isCollecting ? {
                   scale: 1.05,
                   background: 'linear-gradient(135deg, #E03E34, #A040F0, #1A8FFF)',
                   boxShadow: '0 0 25px rgba(138, 43, 226, 0.7), 0 10px 30px rgba(0, 0, 0, 0.4)',
-                }}
-                whileTap={{
+                } : {}}
+                whileTap={!isCollecting ? {
                   scale: 0.95,
-                }}
+                } : {}}
                 disabled={isCollecting}
               >
-                <span className="relative z-10">Récupérer tes jetons</span>
+                {isCollecting ? (
+                  <span className="relative z-10 flex items-center gap-2">
+                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Récupération...
+                  </span>
+                ) : (
+                  <span className="relative z-10">Récupérer tes jetons</span>
+                )}
               </motion.button>
             </motion.div>
           )}
