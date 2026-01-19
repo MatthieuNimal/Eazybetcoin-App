@@ -44,6 +44,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [isCollecting, setIsCollecting] = useState(false);
   const [status, setStatus] = useState<TapEarnStatus | null>(null);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
 
   const fetchStatus = async () => {
@@ -140,6 +141,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     if (isCollecting || tapCount === 0 || status?.is_limit_reached) return;
 
     setIsCollecting(true);
+    setErrorMessage(null);
 
     const tapsToCollect = tapCount;
     const tokensToEarn = tapsToCollect * 1;
@@ -197,9 +199,12 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.error('[Tap-to-Earn] Error earning tokens:', error);
       console.error('[Tap-to-Earn] Error details:', error.message);
 
-      alert(error.message || 'Erreur lors de la récupération des jetons');
-
+      setErrorMessage(error.message || 'Erreur lors de la récupération des jetons');
       setIsCollecting(false);
+
+      setTimeout(() => {
+        setErrorMessage(null);
+      }, 5000);
     }
   };
 
@@ -273,6 +278,22 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
                   </p>
                   <p className="text-slate-400 text-xs mt-1">
                     Revenez demain pour gagner plus de jetons
+                  </p>
+                </motion.div>
+              )}
+
+              {errorMessage && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center"
+                >
+                  <p className="text-red-400 text-sm font-semibold">
+                    Erreur
+                  </p>
+                  <p className="text-slate-400 text-xs mt-1">
+                    {errorMessage}
                   </p>
                 </motion.div>
               )}
