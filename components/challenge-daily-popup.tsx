@@ -115,7 +115,7 @@ export function ChallengeDailyPopup() {
       currency: "EUR",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(amount / 100);
+    }).format(amount);
   };
 
   const getDaysRemaining = () => {
