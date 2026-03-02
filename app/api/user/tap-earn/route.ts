@@ -35,6 +35,23 @@ export async function POST(request: NextRequest) {
     const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
     const totalTapsCountToday = totalTapsToday;
 
+    // Daily token limit: 21,000 tokens
+    const DAILY_TOKEN_LIMIT = 21000;
+    if (totalTapsToday >= DAILY_TOKEN_LIMIT) {
+      return new Response(
+        JSON.stringify({
+          error: 'LIMIT_REACHED',
+          dailyLimit: DAILY_TOKEN_LIMIT,
+          remaining: 0,
+          earnedToday: totalTapsToday,
+        }),
+        {
+          status: 429,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     if (totalTapsCountToday >= MAX_TAPS_PER_DAY) {
       return createErrorResponse('Daily tap limit reached. Come back tomorrow!', 429);
     }
