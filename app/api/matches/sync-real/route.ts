@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${supabaseAnonKey}`,
         },
-        body: JSON.stringify({ api_key: process.env.ODDS_API_KEY }),
+        body: JSON.stringify({ api_key: process.env.ODDS_API_KEY, force: true }),
       }
     );
 
