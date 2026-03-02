@@ -49,7 +49,14 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const oddsApiKey = Deno.env.get('ODDS_API_KEY');
+    let oddsApiKey = Deno.env.get('ODDS_API_KEY');
+
+    try {
+      const body = await req.json();
+      if (body?.api_key) {
+        oddsApiKey = body.api_key;
+      }
+    } catch (_) {}
 
     console.log('🔑 [SYNC] Checking API key...');
     if (!oddsApiKey) {
