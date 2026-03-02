@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
@@ -32,7 +32,33 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
   const [showButton, setShowButton] = useState(true);
+  const [earnedToday, setEarnedToday] = useState(0);
+  const [dailyLimit] = useState(21000);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
+
+  useEffect(() => {
+    if (open) {
+      fetchDailyProgress();
+    }
+  }, [open]);
+
+  const fetchDailyProgress = async () => {
+    try {
+      const response = await fetch('/api/user/tap-earn', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setEarnedToday(data.total_tokens_earned_today || 0);
+      }
+    } catch (error) {
+      console.error('[TapToEarn] Failed to fetch daily progress:', error);
+    }
+  };
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (activeTaps >= 3) return;
@@ -88,6 +114,8 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       await refreshProfile();
       console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
 
+      await fetchDailyProgress();
+
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
 
@@ -136,6 +164,32 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             Tapez rapidement pour accumuler des récompenses
           </p>
         </DialogHeader>
+
+        <div className="px-6 pb-4 pt-2 border-b border-slate-700/30">
+          <p className="text-slate-300 text-sm font-medium mb-3 text-center">
+            Progression du jour
+          </p>
+          <div className="relative">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-800/50 mb-3">
+              <div
+                className="h-full transition-all duration-300 ease-out"
+                style={{
+                  width: `${Math.min((earnedToday / dailyLimit) * 100, 100)}%`,
+                  background: 'linear-gradient(90deg, #FDE047, #FACC15, #F59E0B)',
+                  boxShadow: '0 0 10px rgba(245, 193, 68, 0.5)',
+                }}
+              />
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-2xl font-bold bg-gradient-to-r from-yellow-300 to-yellow-500 bg-clip-text text-transparent">
+                {earnedToday.toLocaleString()} / {dailyLimit.toLocaleString()}
+              </span>
+              <span className="text-slate-500 text-xs">
+                Reset à 00h00 (heure de Paris)
+              </span>
+            </div>
+          </div>
+        </div>
 
         <div className="py-10">
           <motion.div
