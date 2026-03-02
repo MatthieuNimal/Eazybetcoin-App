@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { supabase } from '@/lib/supabase-client';
+
+const DAILY_MAX = 21000;
 
 interface TapToEarnModalProps {
   open: boolean;
@@ -24,6 +27,10 @@ interface FlyingCoin {
   startY: number;
 }
 
+function formatNumber(n: number): string {
+  return n.toLocaleString('fr-FR');
+}
+
 export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [tapCount, setTapCount] = useState(0);
   const [activeTaps, setActiveTaps] = useState(0);
@@ -32,7 +39,64 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
   const [showButton, setShowButton] = useState(true);
+  const [earnedToday, setEarnedToday] = useState(0);
+  const [displayValue, setDisplayValue] = useState(0);
+  const animFrameRef = useRef<number>(0);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
+
+  const fetchStatus = useCallback(async (): Promise<number> => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return 0;
+
+      const res = await fetch('/api/user/tap-earn', {
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      });
+
+      if (!res.ok) return 0;
+      const json = await res.json();
+      return json.data?.total_tokens_earned_today || 0;
+    } catch {
+      return 0;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      fetchStatus().then((val) => {
+        setEarnedToday(val);
+        setDisplayValue(val);
+      });
+    }
+  }, [open, fetchStatus]);
+
+  const animateValue = useCallback((from: number, to: number, duration: number = 700) => {
+    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+
+    const startTime = performance.now();
+    const step = (currentTime: number) => {
+      const elapsed = currentTime - startTime;
+      const t = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = Math.round(from + (to - from) * eased);
+
+      setDisplayValue(current);
+
+      if (t < 1) {
+        animFrameRef.current = requestAnimationFrame(step);
+      } else {
+        setDisplayValue(to);
+      }
+    };
+
+    animFrameRef.current = requestAnimationFrame(step);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, []);
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (activeTaps >= 3) return;
@@ -78,15 +142,16 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     const tokensToEarn = tapCount * 1;
 
     try {
-      console.log(`[Tap-to-Earn] Starting collection: ${tapCount} taps = ${tokensToEarn} tokens`);
-      console.log('[Tap-to-Earn] Current profile tokens:', profile?.tokens);
-
       const result = await earnTokens(tapCount);
-      console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
-      console.log('[Tap-to-Earn] Refreshing profile...');
-      await refreshProfile();
-      console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
+      const [newEarnedToday] = await Promise.all([
+        fetchStatus(),
+        refreshProfile(),
+      ]);
+
+      const oldEarned = earnedToday;
+      setEarnedToday(newEarnedToday);
+      animateValue(oldEarned, newEarnedToday, 700);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
@@ -114,16 +179,14 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       setTapCount(0);
       setShowButton(true);
       onOpenChange(false);
-
-      console.log('[Tap-to-Earn] Collection complete');
     } catch (error: any) {
       console.error('[Tap-to-Earn] Error earning tokens:', error);
-      console.error('[Tap-to-Earn] Error details:', error.message);
-
       setIsCollecting(false);
       setShowButton(true);
     }
   };
+
+  const progress = Math.min(Math.max(displayValue / DAILY_MAX, 0), 1);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -239,8 +302,28 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             </AnimatePresence>
           </motion.div>
 
+          <div className="mt-8 px-2">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-slate-400 text-xs font-medium uppercase tracking-wide">
+                Progression du jour
+              </span>
+              <span className="text-yellow-400 text-sm font-bold tabular-nums">
+                {formatNumber(displayValue)} / 21 000
+              </span>
+            </div>
+            <div className="w-full h-4 bg-slate-800/80 rounded-full overflow-hidden border border-slate-700/50">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-yellow-500 via-yellow-400 to-orange-400"
+                style={{
+                  width: `${progress * 100}%`,
+                  boxShadow: progress > 0 ? '0 0 12px rgba(250, 204, 21, 0.4)' : 'none',
+                }}
+              />
+            </div>
+          </div>
+
           <motion.p
-            className="text-center text-slate-400 mt-8 text-sm font-medium"
+            className="text-center text-slate-400 mt-6 text-sm font-medium"
             animate={{
               opacity: [0.5, 1, 0.5],
             }}
