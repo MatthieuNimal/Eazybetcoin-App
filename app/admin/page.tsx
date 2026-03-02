@@ -89,8 +89,19 @@ export default function AdminPage() {
   }
 
   async function loadMatches() {
-    const data = await fetchMatches();
-    setMatches(data);
+    const { data, error } = await supabase
+      .from('matches')
+      .select('*')
+      .eq('match_mode', 'real')
+      .order('match_date', { ascending: true });
+
+    if (error) {
+      console.error('Error loading matches:', error);
+      setMatches([]);
+    } else {
+      console.log('Loaded matches:', data?.length || 0);
+      setMatches(data || []);
+    }
     setLoading(false);
   }
 
