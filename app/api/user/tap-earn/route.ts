@@ -4,6 +4,7 @@ import { requireAuth, createErrorResponse, createSuccessResponse } from '@/lib/a
 
 const TOKENS_PER_TAP = 1;
 const MAX_TAPS_PER_DAY = 100;
+const DAILY_TOKEN_LIMIT = 21000;
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,14 +33,24 @@ export async function POST(request: NextRequest) {
       return createErrorResponse('Failed to check tap limit', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
+    const earnedToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
 
-    if (totalTapsCountToday >= MAX_TAPS_PER_DAY) {
+    if (earnedToday >= DAILY_TOKEN_LIMIT) {
+      return Response.json({
+        success: false,
+        error: 'LIMIT_REACHED',
+        dailyLimit: DAILY_TOKEN_LIMIT,
+        remaining: 0,
+        earnedToday,
+        limitReached: true,
+      }, { status: 429 });
+    }
+
+    if (earnedToday >= MAX_TAPS_PER_DAY) {
       return createErrorResponse('Daily tap limit reached. Come back tomorrow!', 429);
     }
 
-    const remainingTaps = MAX_TAPS_PER_DAY - totalTapsCountToday;
+    const remainingTaps = MAX_TAPS_PER_DAY - earnedToday;
     const actualTaps = Math.min(taps, remainingTaps);
     const tokensEarned = actualTaps * TOKENS_PER_TAP;
 
@@ -112,15 +123,16 @@ export async function GET(request: NextRequest) {
       return createErrorResponse('Failed to fetch tap stats', 500);
     }
 
-    const totalTapsToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
-    const totalTapsCountToday = totalTapsToday;
+    const earnedToday = todayTaps?.reduce((sum, tap) => sum + tap.tokens_earned, 0) || 0;
 
     return createSuccessResponse({
-      taps_used: totalTapsCountToday,
-      taps_remaining: MAX_TAPS_PER_DAY - totalTapsCountToday,
+      taps_used: earnedToday,
+      taps_remaining: Math.max(0, MAX_TAPS_PER_DAY - earnedToday),
       max_taps: MAX_TAPS_PER_DAY,
       tokens_per_tap: TOKENS_PER_TAP,
-      total_tokens_earned_today: totalTapsToday,
+      total_tokens_earned_today: earnedToday,
+      dailyLimit: DAILY_TOKEN_LIMIT,
+      limitReached: earnedToday >= DAILY_TOKEN_LIMIT,
     });
 
   } catch (error: any) {

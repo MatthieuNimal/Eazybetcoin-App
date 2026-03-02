@@ -102,8 +102,10 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     };
   }, []);
 
+  const limitReached = earnedToday >= DAILY_MAX;
+
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (activeTaps >= 3) return;
+    if (limitReached || activeTaps >= 3) return;
 
     setTapCount((prev) => prev + 1);
     setActiveTaps((prev) => prev + 1);
@@ -311,36 +313,58 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
               <span className="text-slate-400 text-xs font-medium uppercase tracking-wide">
                 Progression du jour
               </span>
-              <span className="text-yellow-400 text-sm font-bold tabular-nums">
+              <span className={`text-sm font-bold tabular-nums ${limitReached ? 'text-green-400' : 'text-yellow-400'}`}>
                 {formatNumber(displayValue)} / 21 000
               </span>
             </div>
             <div className="w-full h-4 bg-slate-800/80 rounded-full overflow-hidden border border-slate-700/50">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-yellow-500 via-yellow-400 to-orange-400"
+                className={`h-full rounded-full ${limitReached ? 'bg-gradient-to-r from-green-500 via-green-400 to-emerald-400' : 'bg-gradient-to-r from-yellow-500 via-yellow-400 to-orange-400'}`}
                 style={{
                   width: `${progress * 100}%`,
-                  boxShadow: progress > 0 ? '0 0 12px rgba(250, 204, 21, 0.4)' : 'none',
+                  boxShadow: progress > 0
+                    ? limitReached
+                      ? '0 0 12px rgba(74, 222, 128, 0.4)'
+                      : '0 0 12px rgba(250, 204, 21, 0.4)'
+                    : 'none',
                 }}
               />
             </div>
+            {limitReached && (
+              <p className="text-center text-slate-500 text-xs mt-2">
+                Reviens demain a 00h00 (heure de Paris)
+              </p>
+            )}
           </div>
 
-          <motion.p
-            className="text-center text-slate-400 mt-6 text-sm font-medium"
-            animate={{
-              opacity: [0.5, 1, 0.5],
-            }}
-            transition={{
-              duration: 2,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          >
-            Tapez sur le logo pour gagner des jetons
-          </motion.p>
+          {!limitReached && (
+            <motion.p
+              className="text-center text-slate-400 mt-6 text-sm font-medium"
+              animate={{
+                opacity: [0.5, 1, 0.5],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            >
+              Tapez sur le logo pour gagner des jetons
+            </motion.p>
+          )}
 
-          {tapCount > 0 && showButton && (
+          {limitReached && (
+            <div className="flex justify-center mt-6">
+              <button
+                className="px-6 py-3 text-slate-500 font-bold text-sm rounded-full bg-slate-800/60 border border-slate-700/50 cursor-not-allowed"
+                disabled
+              >
+                Limite atteinte
+              </button>
+            </div>
+          )}
+
+          {!limitReached && tapCount > 0 && showButton && (
             <motion.div
               className="flex justify-center mt-6"
               initial={{ opacity: 0, y: 10 }}
