@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/lib/auth-context';
 import { earnTokens } from '@/lib/api-client';
@@ -24,9 +24,6 @@ interface FlyingCoin {
   startY: number;
 }
 
-const DAILY_LIMIT = 21000;
-const ANIMATION_DURATION_MS = 750;
-
 export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [tapCount, setTapCount] = useState(0);
   const [activeTaps, setActiveTaps] = useState(0);
@@ -35,77 +32,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [flyingCoins, setFlyingCoins] = useState<FlyingCoin[]>([]);
   const [isCollecting, setIsCollecting] = useState(false);
   const [showButton, setShowButton] = useState(true);
-  const [earnedToday, setEarnedToday] = useState(0);
-  const [animatedEarned, setAnimatedEarned] = useState(0);
-  const [deltaEarned, setDeltaEarned] = useState(0);
-  const [showDelta, setShowDelta] = useState(false);
-  const animationRef = useRef<number | null>(null);
   const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
-
-  const animateToValue = useCallback((from: number, to: number) => {
-    if (animationRef.current) {
-      cancelAnimationFrame(animationRef.current);
-    }
-    const startTime = performance.now();
-    const diff = to - from;
-
-    const step = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / ANIMATION_DURATION_MS, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(from + diff * eased);
-      setAnimatedEarned(current);
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(step);
-      } else {
-        setAnimatedEarned(to);
-        animationRef.current = null;
-      }
-    };
-
-    animationRef.current = requestAnimationFrame(step);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (open) {
-      fetchDailyProgress(true);
-    }
-  }, [open]);
-
-  const fetchDailyProgress = async (isInitial = false): Promise<number> => {
-    try {
-      const response = await fetch('/api/user/tap-earn', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const serverValue = data.total_tokens_earned_today || 0;
-        setEarnedToday(serverValue);
-
-        if (isInitial) {
-          setAnimatedEarned(serverValue);
-        }
-
-        return serverValue;
-      }
-    } catch (error) {
-      console.error('[TapToEarn] Failed to fetch daily progress:', error);
-    }
-    return 0;
-  };
 
   const handleTap = (e: React.MouseEvent<HTMLDivElement>) => {
     if (activeTaps >= 3) return;
@@ -154,24 +81,12 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       console.log(`[Tap-to-Earn] Starting collection: ${tapCount} taps = ${tokensToEarn} tokens`);
       console.log('[Tap-to-Earn] Current profile tokens:', profile?.tokens);
 
-      const prevEarned = animatedEarned;
-
       const result = await earnTokens(tapCount);
       console.log('[Tap-to-Earn] API result:', JSON.stringify(result));
 
       console.log('[Tap-to-Earn] Refreshing profile...');
       await refreshProfile();
       console.log('[Tap-to-Earn] Profile refreshed, new balance should be:', result.new_balance);
-
-      const newServerValue = await fetchDailyProgress();
-
-      const delta = newServerValue - prevEarned;
-      if (delta > 0) {
-        setDeltaEarned(delta);
-        setShowDelta(true);
-        setTimeout(() => setShowDelta(false), 2000);
-      }
-      animateToValue(prevEarned, newServerValue);
 
       const coinCount = 5;
       const newCoins: FlyingCoin[] = [];
@@ -221,55 +136,6 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
             Tapez rapidement pour accumuler des récompenses
           </p>
         </DialogHeader>
-
-        <div className="px-4 pb-4 pt-2 border-b border-slate-700/30">
-          <p className="text-slate-300 text-xs font-medium mb-2 text-center uppercase tracking-wider">
-            Progression du jour
-          </p>
-          <p className="text-center mb-3">
-            <span className="text-2xl font-bold bg-gradient-to-r from-yellow-300 to-yellow-500 bg-clip-text text-transparent">
-              {animatedEarned.toLocaleString()}
-            </span>
-            <span className="text-slate-500 text-lg font-semibold mx-1">/</span>
-            <span className="text-slate-400 text-lg font-semibold">
-              {DAILY_LIMIT.toLocaleString()}
-            </span>
-          </p>
-          <div className="relative h-4 w-full overflow-hidden rounded-full bg-slate-800/60 mb-3">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.min((animatedEarned / DAILY_LIMIT) * 100, 100)}%`,
-                background: 'linear-gradient(90deg, #FDE047, #FACC15, #F59E0B)',
-                boxShadow: '0 0 12px rgba(245, 193, 68, 0.5)',
-                transition: 'none',
-              }}
-            />
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-slate-400 text-xs">
-              Restant : {Math.max(0, DAILY_LIMIT - earnedToday).toLocaleString()}
-            </span>
-            <span className="text-slate-500 text-xs">
-              Reset a 00h00 (heure de Paris)
-            </span>
-          </div>
-          <AnimatePresence>
-            {showDelta && deltaEarned > 0 && (
-              <motion.div
-                className="mt-3 text-center"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3 }}
-              >
-                <span className="inline-block px-3 py-1 rounded-full text-sm font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  +{deltaEarned.toLocaleString()} jetons recuperes
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
 
         <div className="py-10">
           <motion.div
