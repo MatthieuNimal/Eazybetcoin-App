@@ -37,14 +37,14 @@ export default function AirdropPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold text-white">Airdrop EazyBet</h1>
-          <p className="text-sm text-white/50">Préparez-vous pour la distribution des récompenses crypto</p>
+          <p className="text-sm text-white/50">Gagne des diamants, reçois des Eazybetcoins</p>
         </div>
       </div>
 
       <div className="glassmorphism rounded-3xl p-6 mb-6 border-2 border-[#F5C144]/20 overflow-hidden">
         <img
           src="/pixgenie_1765159614709.png"
-          alt="Cryptomonnaies"
+          alt="Eazybetcoin"
           className="w-full h-auto object-cover rounded-2xl"
         />
       </div>
@@ -53,11 +53,11 @@ export default function AirdropPage() {
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold text-white mb-3">
             <span className="bg-gradient-to-r from-[#F5C144] to-[#C1322B] bg-clip-text text-transparent">
-              Bitcoin, cryptos réelles
+              Eazybetcoin (EZBC)
             </span>
           </h2>
           <p className="text-white/90 text-lg font-semibold">
-            Zéro achat. Zéro risque. Que du gain.
+            Chaque diamant gagné te rapproche de ton airdrop.
           </p>
         </div>
 
@@ -70,15 +70,18 @@ export default function AirdropPage() {
             </div>
           </div>
           <div className="text-center pt-3 border-t border-white/10">
-            <p className="text-xs text-white/60">
-              Seuls les <span className="font-bold text-[#F5C144]">meilleurs joueurs</span> accèdent aux distributions
+            <p className="text-sm font-bold text-[#F5C144]">
+              1 diamant = 1 Eazybetcoin
             </p>
           </div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#C1322B]/10 border border-[#C1322B]/30">
-          <p className="text-xs text-white/70 text-center">
-            ⚠️ Les diamants mesurent votre éligibilité mais ne sont pas convertibles directement
+        <div className="p-4 rounded-xl bg-[#F5C144]/10 border border-[#F5C144]/30">
+          <p className="text-sm font-semibold text-white text-center mb-1">
+            Halving a chaque saison : les premieres saisons recompensent davantage.
+          </p>
+          <p className="text-xs text-white/60 text-center">
+            Plus tu es tot, plus la recompense est forte.
           </p>
         </div>
       </div>
@@ -109,7 +112,7 @@ export default function AirdropPage() {
           <Wallet className="w-12 h-12 text-[#2A84FF] mx-auto mb-3" />
           <h2 className="text-xl font-bold text-white mb-2">Distribution prochaine</h2>
           <p className="text-white/80">
-            Connectez votre wallet pour recevoir vos cryptos
+            Connectez votre wallet pour recevoir vos Eazybetcoins
           </p>
         </div>
 
