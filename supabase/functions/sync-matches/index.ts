@@ -49,22 +49,7 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    let oddsApiKey = Deno.env.get('ODDS_API_KEY');
-    let forceSync = false;
-
-    try {
-      const body = await req.json();
-      if (body?.api_key) {
-        oddsApiKey = body.api_key;
-        console.log('🔑 [SYNC] Using API key from request body');
-      }
-      if (body?.force) {
-        forceSync = true;
-        console.log('⚡ [SYNC] Force sync requested - bypassing throttle');
-      }
-    } catch (_) {
-      console.log('📝 [SYNC] No request body or invalid JSON, using env vars');
-    }
+    const oddsApiKey = Deno.env.get('ODDS_API_KEY');
 
     console.log('🔑 [SYNC] Checking API key...');
     if (!oddsApiKey) {
@@ -116,7 +101,7 @@ Deno.serve(async (req: Request) => {
     let matchesUpdated = 0;
     let apiCallsForMatches = 0;
 
-    if (!forceSync && currentTime - lastFetchTime < FETCH_INTERVAL_MS) {
+    if (currentTime - lastFetchTime < FETCH_INTERVAL_MS) {
       const minutesSinceLastFetch = Math.floor((currentTime - lastFetchTime) / 60000);
       console.log(`⏭️ [SYNC] Skipping new matches fetch (last fetch: ${minutesSinceLastFetch} min ago, threshold: 30 min)`);
     } else {
