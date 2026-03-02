@@ -46,16 +46,20 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
 
   const fetchStatus = useCallback(async (): Promise<number> => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) return 0;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return 0;
 
-      const res = await fetch('/api/user/tap-earn', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` },
-      });
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 
-      if (!res.ok) return 0;
-      const json = await res.json();
-      return json.data?.total_tokens_earned_today || 0;
+      const { data, error } = await supabase
+        .from('tap_earnings')
+        .select('tokens_earned')
+        .eq('user_id', user.id)
+        .gte('created_at', startOfDay);
+
+      if (error || !data) return 0;
+      return data.reduce((sum: number, row: { tokens_earned: number }) => sum + row.tokens_earned, 0);
     } catch {
       return 0;
     }
