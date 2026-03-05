@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Gift, Trophy, TrendingUp, Sparkles, Users, Wallet, AlertCircle, ExternalLink } from 'lucide-react';
+import { Gift, Trophy, TrendingUp, Sparkles, Users, Wallet, CircleAlert as AlertCircle, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 
