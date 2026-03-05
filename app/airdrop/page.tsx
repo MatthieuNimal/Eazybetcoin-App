@@ -43,7 +43,7 @@ export default function AirdropPage() {
 
       <div className="glassmorphism rounded-3xl p-6 mb-6 border-2 border-[#F5C144]/20 overflow-hidden">
         <img
-          src="/pixgenie_1765159614709.png"
+          src="/ChatGPT_Image_5_mars_2026,_17_26_08.png"
           alt="Eazybetcoin"
           className="w-full h-auto object-cover rounded-2xl"
         />
