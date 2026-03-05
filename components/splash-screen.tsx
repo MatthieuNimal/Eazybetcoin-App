@@ -28,11 +28,52 @@ export function SplashScreen({ onComplete, minDuration = 1500 }: SplashScreenPro
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-gradient-to-b from-purple-900 via-violet-950 to-black animate-fadeIn"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden"
       style={{
+        background: 'linear-gradient(150deg, #0A1628 0%, #0D2045 45%, #0A1A3A 100%)',
         animation: isVisible ? 'none' : 'fadeOut 0.5s ease-out forwards',
       }}
     >
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div style={{
+          position: 'absolute',
+          top: '-15%',
+          left: '-15%',
+          width: '65%',
+          height: '65%',
+          background: 'radial-gradient(ellipse, rgba(47, 107, 255, 0.45) 0%, transparent 65%)',
+          filter: 'blur(50px)',
+        }} />
+        <div style={{
+          position: 'absolute',
+          top: '5%',
+          left: '0%',
+          width: '45%',
+          height: '55%',
+          background: 'linear-gradient(140deg, rgba(47, 107, 255, 0.18) 0%, transparent 55%)',
+          transform: 'rotate(-25deg)',
+          filter: 'blur(35px)',
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '5%',
+          left: '10%',
+          width: '50%',
+          height: '30%',
+          background: 'linear-gradient(140deg, rgba(47, 107, 255, 0.12) 0%, transparent 55%)',
+          transform: 'rotate(-15deg)',
+          filter: 'blur(40px)',
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '-20%',
+          right: '-10%',
+          width: '55%',
+          height: '55%',
+          background: 'radial-gradient(ellipse, rgba(15, 44, 109, 0.5) 0%, transparent 65%)',
+          filter: 'blur(60px)',
+        }} />
+      </div>
       <style jsx>{`
         @keyframes fadeOut {
           from {
