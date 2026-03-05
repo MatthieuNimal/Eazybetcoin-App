@@ -86,7 +86,7 @@ export function HeaderCoins({ onCoinsClick }: HeaderCoinsProps) {
           <button
             onClick={() => router.push('/profil')}
             aria-label="Aller au profil"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#C1322B] to-[#8B1F1A] flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-105 transition-all active:scale-95"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#2F6BFF] to-[#0D2045] flex items-center justify-center shadow-lg hover:shadow-xl hover:scale-105 transition-all active:scale-95"
           >
             <span className="text-white font-bold text-base sm:text-lg">
               {profile?.username?.charAt(0).toUpperCase() || 'U'}
@@ -94,7 +94,7 @@ export function HeaderCoins({ onCoinsClick }: HeaderCoinsProps) {
           </button>
 
           <h1 className="text-lg sm:text-xl font-black tracking-tight select-none" style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-            <span className="bg-gradient-to-r from-[#C1322B] to-[#E84545] bg-clip-text text-transparent">Eazy</span>
+            <span className="bg-gradient-to-r from-[#2F6BFF] to-[#5B8FFF] bg-clip-text text-transparent">Eazy</span>
             <span className="text-white">bet</span>
           </h1>
         </div>
