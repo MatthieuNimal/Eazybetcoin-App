@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Home, User, Trophy, Gift, Target } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -17,32 +17,30 @@ export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
-  const [scrollTimeout, setScrollTimeout] = useState<NodeJS.Timeout | null>(null);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       setIsVisible(true);
 
-      if (scrollTimeout) {
-        clearTimeout(scrollTimeout);
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
       }
 
-      const timeout = setTimeout(() => {
+      scrollTimeoutRef.current = setTimeout(() => {
         setIsVisible(false);
       }, 2000);
-
-      setScrollTimeout(timeout);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      if (scrollTimeout) {
-        clearTimeout(scrollTimeout);
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
       }
     };
-  }, [scrollTimeout]);
+  }, []);
 
   const renderNavButton = (item: typeof mainNavItems[0], compact = false) => {
     const Icon = item.icon;

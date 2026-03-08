@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { User, Trophy, Medal, Award, Crown } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/auth-context';
 
 interface LeaderboardEntry {
@@ -33,71 +32,58 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [offset, setOffset] = useState(0);
   const [total, setTotal] = useState(0);
+  const offsetRef = useRef(0);
+  const hasMoreRef = useRef(true);
+  const loadingMoreRef = useRef(false);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const { profile } = useAuth();
 
   const LIMIT = 50;
 
-  async function loadLeaderboard(isLoadMore = false) {
+  const loadLeaderboard = useCallback(async (isLoadMore = false) => {
+    if (isLoadMore && loadingMoreRef.current) return;
+
     if (isLoadMore) {
       setLoadingMore(true);
+      loadingMoreRef.current = true;
     } else {
       setLoading(true);
     }
 
     try {
-      const currentOffset = isLoadMore ? offset : 0;
+      const currentOffset = isLoadMore ? offsetRef.current : 0;
       const friendsParam = viewMode === 'friends' && profile?.id ? `&friendsOnly=true&userId=${profile.id}` : '';
       const response = await fetch(`/api/leaderboard?limit=${LIMIT}&offset=${currentOffset}${friendsParam}`);
       const data = await response.json();
-
-      console.log('[Leaderboard] Raw API response:', JSON.stringify(data, null, 2));
-      console.log('[Leaderboard] data.success:', data.success);
-      console.log('[Leaderboard] data.data:', data.data);
-      console.log('[Leaderboard] data.data?.leaderboard:', data.data?.leaderboard);
 
       if (data.success && data.data) {
         const newEntries = data.data.leaderboard || [];
         setTotal(data.data.total || 0);
 
-        console.log('[Leaderboard] Loaded entries:', newEntries);
-        console.log('[Leaderboard] Total players:', data.data.total);
-        console.log('[Leaderboard] Is array?', Array.isArray(newEntries), 'Length:', newEntries.length);
-
-        if (newEntries.length === 0) {
-          console.warn('[Leaderboard] WARNING: API returned 0 entries but total is', data.data.total);
-        }
-
         if (isLoadMore) {
-          setEntries((prev) => {
-            const updated = [...prev, ...newEntries];
-            console.log('Updated entries (loadMore):', updated);
-            return updated;
-          });
-          setOffset(currentOffset + newEntries.length);
+          setEntries((prev) => [...prev, ...newEntries]);
+          offsetRef.current = currentOffset + newEntries.length;
         } else {
-          console.log('Setting initial entries:', newEntries);
           setEntries(newEntries);
-          setOffset(newEntries.length);
+          offsetRef.current = newEntries.length;
         }
 
-        setHasMore(newEntries.length === LIMIT && currentOffset + newEntries.length < data.data.total);
-      } else {
-        console.error('[Leaderboard] Invalid API response:', data);
-        console.error('[Leaderboard] Expected format: { success: true, data: { leaderboard: [...], total: number } }');
+        const newHasMore = newEntries.length === LIMIT && currentOffset + newEntries.length < data.data.total;
+        setHasMore(newHasMore);
+        hasMoreRef.current = newHasMore;
       }
     } catch (error) {
       console.error('Error loading leaderboard:', error);
     } finally {
       setLoading(false);
       setLoadingMore(false);
+      loadingMoreRef.current = false;
     }
-  }
+  }, [viewMode, profile?.id]);
 
-  async function loadUserRank() {
+  const loadUserRank = useCallback(async () => {
     if (!profile?.id) return;
 
     try {
@@ -110,20 +96,17 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
     } catch (error) {
       console.error('Error loading user rank:', error);
     }
-  }
-
-  useEffect(() => {
-    console.log('LeaderboardList mounted, profile:', profile);
-    loadLeaderboard();
-  }, [viewMode]);
-
-  useEffect(() => {
-    if (profile?.id) {
-      console.log('Loading user rank for:', profile.id);
-      loadUserRank();
-    }
   }, [profile?.id]);
 
+  useEffect(() => {
+    offsetRef.current = 0;
+    hasMoreRef.current = true;
+    loadLeaderboard();
+  }, [loadLeaderboard]);
+
+  useEffect(() => {
+    loadUserRank();
+  }, [loadUserRank]);
 
   useEffect(() => {
     if (observerRef.current) {
@@ -131,8 +114,8 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
     }
 
     observerRef.current = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+      () => {
+        if (hasMoreRef.current && !loadingMoreRef.current) {
           loadLeaderboard(true);
         }
       },
@@ -148,7 +131,7 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
         observerRef.current.disconnect();
       }
     };
-  }, [hasMore, loadingMore, offset]);
+  }, [loadLeaderboard]);
 
   function getRankIcon(rank: number) {
     switch (rank) {
@@ -188,11 +171,7 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
   return (
     <div className="space-y-6">
       {userRank && entries.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="sticky top-0 z-10 bg-gradient-to-br from-slate-900 via-purple-900/20 to-slate-900 border-2 border-purple-500/30 rounded-2xl p-4 shadow-xl backdrop-blur-sm"
-        >
+        <div className="sticky top-0 z-10 bg-gradient-to-br from-slate-900 via-purple-900/20 to-slate-900 border-2 border-purple-500/30 rounded-2xl p-4 shadow-xl backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center">
@@ -211,71 +190,66 @@ export function LeaderboardList({ viewMode = 'global' }: LeaderboardListProps) {
               <p className="text-green-400 font-semibold text-xs">{userRank.win_rate.toFixed(0)}% réussite</p>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
 
       <div className="space-y-2">
-        <AnimatePresence>
-          {entries.map((entry, index) => {
-            const isCurrentUser = profile?.id === entry.user_id;
-            const isTopThree = entry.rank <= 3;
+        {entries.map((entry) => {
+          const isCurrentUser = profile?.id === entry.user_id;
+          const isTopThree = entry.rank <= 3;
 
-            return (
-              <motion.div
-                key={entry.user_id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.03 }}
-                className={`
-                  relative overflow-hidden rounded-xl p-4 transition-all
-                  ${isCurrentUser
-                    ? 'bg-gradient-to-br from-purple-900/40 via-blue-900/40 to-slate-900 border-2 border-purple-500/50 shadow-lg shadow-purple-500/20'
-                    : isTopThree
-                    ? `bg-gradient-to-br ${getRankColor(entry.rank)} border border-white/10`
-                    : 'bg-slate-900/50 border border-slate-700/50 hover:border-slate-600/50'
-                  }
-                `}
-              >
-                {isTopThree && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none" />
-                )}
+          return (
+            <div
+              key={entry.user_id}
+              className={`
+                relative overflow-hidden rounded-xl p-4 transition-colors
+                ${isCurrentUser
+                  ? 'bg-gradient-to-br from-purple-900/40 via-blue-900/40 to-slate-900 border-2 border-purple-500/50 shadow-lg shadow-purple-500/20'
+                  : isTopThree
+                  ? `bg-gradient-to-br ${getRankColor(entry.rank)} border border-white/10`
+                  : 'bg-slate-900/50 border border-slate-700/50 hover:border-slate-600/50'
+                }
+              `}
+            >
+              {isTopThree && (
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none" />
+              )}
 
-                <div className="relative flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="flex items-center justify-center w-10 flex-shrink-0">
-                      {entry.rank <= 3 ? (
-                        getRankIcon(entry.rank)
-                      ) : (
-                        <span className={`text-xl font-bold ${isCurrentUser ? 'text-purple-400' : 'text-slate-400'}`}>
-                          #{entry.rank}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center border-2 border-slate-600 flex-shrink-0">
-                      <User className={`w-5 h-5 ${isCurrentUser ? 'text-purple-400' : 'text-slate-400'}`} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className={`font-bold truncate ${isTopThree ? 'text-white text-lg' : isCurrentUser ? 'text-purple-300' : 'text-slate-200'}`}>
-                        {entry.username}
-                        {isCurrentUser && <span className="ml-2 text-xs text-purple-400">(Vous)</span>}
-                      </p>
-                    </div>
+              <div className="relative flex items-center justify-between gap-3">
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <div className="flex items-center justify-center w-10 flex-shrink-0">
+                    {entry.rank <= 3 ? (
+                      getRankIcon(entry.rank)
+                    ) : (
+                      <span className={`text-xl font-bold ${isCurrentUser ? 'text-purple-400' : 'text-slate-400'}`}>
+                        #{entry.rank}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="text-right flex-shrink-0">
-                    <p className={`text-2xl font-black ${isTopThree ? 'text-white' : isCurrentUser ? 'text-purple-300' : 'text-slate-300'}`}>
-                      {entry.score.toLocaleString()}
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center border-2 border-slate-600 flex-shrink-0">
+                    <User className={`w-5 h-5 ${isCurrentUser ? 'text-purple-400' : 'text-slate-400'}`} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-bold truncate ${isTopThree ? 'text-white text-lg' : isCurrentUser ? 'text-purple-300' : 'text-slate-200'}`}>
+                      {entry.username}
+                      {isCurrentUser && <span className="ml-2 text-xs text-purple-400">(Vous)</span>}
                     </p>
-                    <p className="text-yellow-400 text-xs font-semibold">💎 Diamants</p>
-                    <p className="text-green-400 text-xs font-medium mt-0.5">{entry.win_rate.toFixed(0)}% réussite</p>
                   </div>
                 </div>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+
+                <div className="text-right flex-shrink-0">
+                  <p className={`text-2xl font-black ${isTopThree ? 'text-white' : isCurrentUser ? 'text-purple-300' : 'text-slate-300'}`}>
+                    {entry.score.toLocaleString()}
+                  </p>
+                  <p className="text-yellow-400 text-xs font-semibold">💎 Diamants</p>
+                  <p className="text-green-400 text-xs font-medium mt-0.5">{entry.win_rate.toFixed(0)}% réussite</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
 
         {hasMore && (
           <div ref={loadMoreRef} className="py-8 flex justify-center">
