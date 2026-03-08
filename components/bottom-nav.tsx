@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Chrome as Home, User, Trophy, Gift, Target } from 'lucide-react';
+import { House, User, Trophy, Gift, Target } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
 const mainNavItems = [
-  { icon: Home, label: 'Home', path: '/' },
+  { icon: House, label: 'Home', path: '/' },
   { icon: Trophy, label: 'Classement', path: '/classement' },
   { icon: Gift, label: 'Airdrop', path: '/airdrop' },
   { icon: User, label: 'Profil', path: '/profil' },
