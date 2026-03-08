@@ -259,7 +259,7 @@ export default function ChallengesPage() {
                       </div>
                       <div className="text-center">
                         <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
-                          {activeChallenge.prize_pool} €
+                          {activeChallenge.prize_pool} $EZBC
                         </div>
                         <p className="text-white/60 text-xs">
                           À remporter pour les meilleurs pronostiqueurs
@@ -471,7 +471,7 @@ export default function ChallengesPage() {
                 </div>
                 <div className="text-center">
                   <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
-                    {activeChallenge.prize_pool} €
+                    {activeChallenge.prize_pool} $EZBC
                   </div>
                   <p className="text-white/60 text-xs">
                     Plus tu montes au classement, plus ta récompense est élevée

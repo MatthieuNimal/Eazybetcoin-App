@@ -110,12 +110,7 @@ export function ChallengeDailyPopup() {
   }
 
   const formatPrizePool = (amount: number) => {
-    return new Intl.NumberFormat("fr-FR", {
-      style: "currency",
-      currency: "EUR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return `${new Intl.NumberFormat("fr-FR").format(amount)} $EZBC`;
   };
 
   const getDaysRemaining = () => {

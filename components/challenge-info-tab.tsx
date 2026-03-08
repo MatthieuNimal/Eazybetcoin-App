@@ -60,7 +60,7 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
                 </div>
                 <div className="text-center">
                   <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-3">
-                    {challenge.prize_pool || 1000} €
+                    {challenge.prize_pool || 5000} $EZBC
                   </div>
                   <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-xl border border-amber-500/30">
                     <TrendingUp size={16} className="text-amber-400" />
