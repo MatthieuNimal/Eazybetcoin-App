@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trophy, Users, ArrowRight, Clock, AlertCircle, XCircle, Crown, Flame, Target, Zap } from 'lucide-react';
+import { Trophy, Users, ArrowRight, Clock, CircleAlert as AlertCircle, Circle as XCircle, Crown, Flame, Target, Zap } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { ChallengeCountdown } from '@/components/challenge-countdown';
 import { ChallengeDebugPanel } from '@/components/challenge-debug-panel';
