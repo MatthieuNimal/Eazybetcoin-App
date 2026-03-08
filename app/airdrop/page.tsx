@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Gift, Trophy, TrendingUp, Sparkles, Users, Wallet, CircleAlert as AlertCircle, ExternalLink } from 'lucide-react';
+import { Gift, Trophy, Wallet, CircleAlert as AlertCircle, ExternalLink } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
 
 export default function AirdropPage() {
   const { profile, refreshProfile } = useAuth();
-  const router = useRouter();
   const [showWalletModal, setShowWalletModal] = useState(false);
   const diamonds = profile?.diamonds || 0;
 
@@ -123,13 +121,15 @@ export default function AirdropPage() {
           Préparer mon wallet
         </button>
 
-        <button
-          onClick={() => router.push('/profil')}
+        <a
+          href="https://eazybetcoin.com/faq"
+          target="_blank"
+          rel="noopener noreferrer"
           className="w-full mt-3 flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold py-3 px-4 rounded-xl transition-all active:scale-95"
         >
-          <Users size={18} />
+          <ExternalLink size={18} />
           <span>Suivre les annonces</span>
-        </button>
+        </a>
       </div>
 
       {showWalletModal && (
