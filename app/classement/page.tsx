@@ -1,11 +1,35 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Trophy, Users, Globe, Bell, UserPlus } from 'lucide-react';
+import { Trophy, Users, Globe, Bell, UserPlus, Timer } from 'lucide-react';
 import { LeaderboardList } from '@/components/leaderboard-list';
 import { FriendRequestsModal } from '@/components/friend-requests-modal';
 import { FriendsModal } from '@/components/friends-modal';
 import { useAuth } from '@/lib/auth-context';
+
+function useCountdown(target: Date) {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    function update() {
+      const diff = target.getTime() - Date.now();
+      if (diff <= 0) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      setTimeLeft({ days, hours, minutes, seconds });
+    }
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [target]);
+
+  return timeLeft;
+}
 
 export default function ClassementPage() {
   const [viewMode, setViewMode] = useState<'global' | 'friends'>('global');
@@ -14,6 +38,9 @@ export default function ClassementPage() {
   const [requestsCount, setRequestsCount] = useState(0);
   const [leaderboardKey, setLeaderboardKey] = useState(0);
   const { profile } = useAuth();
+
+  const seasonEnd = new Date('2026-04-01T00:00:00');
+  const countdown = useCountdown(seasonEnd);
 
   async function loadRequestsCount() {
     if (!profile?.id) return;
@@ -38,25 +65,51 @@ export default function ClassementPage() {
 
   return (
     <div className="max-w-2xl mx-auto p-4 pb-24">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-3 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-orange-500/20">
-          <Trophy className="w-8 h-8 text-yellow-400" />
-        </div>
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold text-white">Classement</h1>
-          <p className="text-sm text-white/50">Top joueurs par diamants</p>
-        </div>
+      <div className="flex flex-col items-center text-center mb-6 relative">
         {requestsCount > 0 && (
           <button
             onClick={() => setShowRequestsModal(true)}
-            className="relative p-3 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 transition-colors"
+            className="absolute right-0 top-0 relative p-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 transition-colors"
           >
-            <Bell className="w-6 h-6 text-purple-400" />
+            <Bell className="w-6 h-6 text-amber-400" />
             <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
               {requestsCount}
             </span>
           </button>
         )}
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-orange-500/20 mb-3">
+          <Trophy className="w-10 h-10 text-yellow-400" />
+        </div>
+        <h1 className="text-2xl font-bold text-white">Classement</h1>
+        <p className="text-sm text-white/50 mt-1">Top joueurs par diamants</p>
+
+        <div className="mt-4 w-full px-2 py-3 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-yellow-500/10 border border-amber-500/20">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Timer className="w-4 h-4 text-amber-400" />
+            <span className="text-amber-400 font-bold text-sm uppercase tracking-wider">Saison 1</span>
+            <span className="text-white/30 text-xs">· fin le 1 avril 00h00</span>
+          </div>
+          <div className="flex items-center justify-center gap-3">
+            {[
+              { value: countdown.days, label: 'jours' },
+              { value: countdown.hours, label: 'h' },
+              { value: countdown.minutes, label: 'min' },
+              { value: countdown.seconds, label: 'sec' },
+            ].map(({ value, label }, i) => (
+              <div key={label} className="flex items-center gap-1">
+                {i > 0 && <span className="text-white/30 font-bold text-lg">:</span>}
+                <div className="flex flex-col items-center">
+                  <div className="bg-black/40 rounded-lg px-3 py-1.5 min-w-[44px] text-center">
+                    <span className="text-white font-black text-xl tabular-nums">
+                      {String(value).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <span className="text-white/40 text-[10px] mt-0.5">{label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="flex gap-2 mb-6">
