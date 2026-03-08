@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Chrome as Home, User, Trophy, Gift, Target } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Home, User, Trophy, Gift, Target } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 
 const mainNavItems = [
