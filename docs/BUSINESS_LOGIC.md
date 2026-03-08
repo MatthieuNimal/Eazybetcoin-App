@@ -11,7 +11,7 @@ Ce document décrit toutes les règles métier de l'application EazyBet : paris 
 3. [Tap-to-Earn](#3-tap-to-earn)
 4. [Récompenses journalières](#4-récompenses-journalières)
 5. [Challenges hebdomadaires](#5-challenges-hebdomadaires)
-6. [Classement global](#6-classement-global)
+6. [Classement global et système de saisons](#6-classement-global-et-système-de-saisons)
 7. [Classement journalier](#7-classement-journalier)
 8. [Système de parrainage](#8-système-de-parrainage)
 9. [Système amis](#9-système-amis)
@@ -208,7 +208,7 @@ La cote est capturée au moment du pronostic (`odds_snapshot`).
 
 ---
 
-## 6. Classement global
+## 6. Classement global et système de saisons
 
 ### 6.1 Score
 
@@ -221,6 +221,48 @@ La cote est capturée au moment du pronostic (`odds_snapshot`).
 - **Global** : tous les utilisateurs via `get_leaderboard(limit, offset)`
 - **Amis** : uniquement les amis acceptés via `get_friends_leaderboard(user_id, limit, offset)`
 - **Rang personnel** : via `get_user_rank(user_id)`
+
+### 6.3 Système de saisons
+
+Le classement global par diamants fonctionne par **saisons mensuelles**. Chaque saison possède :
+
+- Une **date de début** (automatique, immédiate après la fin de la saison précédente)
+- Une **date de fin** (le 1er du mois suivant à 00h00, heure de Paris)
+- Un **classement des joueurs** basé sur les diamants accumulés durant la saison
+
+| Saison | Début | Fin |
+|--------|-------|-----|
+| Saison 1 | Lancement | 1 avril 2026 00h00 (Europe/Paris) |
+| Saison 2 | 1 avril 2026 00h00 | 1 mai 2026 00h00 |
+| Saison N | 1er du mois | 1er du mois suivant 00h00 |
+
+### 6.4 Fin de saison — processus
+
+À la fin du compte à rebours d'une saison :
+
+1. **Distribution des récompenses** selon le classement final de la saison
+2. **Reset global des diamants** : `profiles.diamonds` remis à 0 pour tous les joueurs
+3. **Nouvelle saison** : démarre immédiatement, le classement repart de zéro
+
+### 6.5 Ce que le reset NE touche PAS
+
+Le reset des diamants en fin de saison **ne modifie pas** :
+
+- Les statistiques utilisateur (`total_bets`, `won_bets`, etc.)
+- L'historique des paris (`bets`, `combo_bets`)
+- Les tokens des joueurs
+- Le statut premium
+- Les données de parrainage et d'amitié
+- L'historique du classement journalier (`daily_diamond_ledger`)
+
+Seul le solde de diamants (`profiles.diamonds`) utilisé pour le classement saisonnier est remis à zéro.
+
+### 6.6 Objectif économique des saisons
+
+- **Eviter l'inflation** : les diamants ne s'accumulent pas indéfiniment
+- **Equité** : permet aux nouveaux joueurs de rivaliser à chaque nouvelle saison
+- **Engagement** : crée des cycles de compétition réguliers et prévisibles
+- **Progression** : maintient un système de progression saisonnier motivant
 
 ---
 

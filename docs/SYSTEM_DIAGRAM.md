@@ -13,11 +13,12 @@ Ce document contient l'ensemble des diagrammes du système EazyBet : modules, fl
 5. [Flux du challenge hebdomadaire](#5-flux-du-challenge-hebdomadaire)
 6. [Flux du parrainage](#6-flux-du-parrainage)
 7. [Logique économique — circulation des monnaies](#7-logique-économique--circulation-des-monnaies)
-8. [Dépendances backend (tables et fonctions)](#8-dépendances-backend-tables-et-fonctions)
-9. [États d'un pari](#9-états-dun-pari)
-10. [États d'un match](#10-états-dun-match)
-11. [Arbre de décision — placement d'un pari](#11-arbre-de-décision--placement-dun-pari)
-12. [Arbre de décision — réclamation de récompense journalière](#12-arbre-de-décision--réclamation-de-récompense-journalière)
+8. [Cycle de vie d'une saison](#8-cycle-de-vie-dune-saison)
+9. [Dépendances backend (tables et fonctions)](#9-dépendances-backend-tables-et-fonctions)
+10. [États d'un pari](#10-états-dun-pari)
+11. [États d'un match](#11-états-dun-match)
+12. [Arbre de décision — placement d'un pari](#12-arbre-de-décision--placement-dun-pari)
+13. [Arbre de décision — réclamation de récompense journalière](#13-arbre-de-décision--réclamation-de-récompense-journalière)
 
 ---
 
@@ -385,7 +386,50 @@ flowchart LR
 
 ---
 
-## 8. Dépendances backend (tables et fonctions)
+## 8. Cycle de vie d'une saison
+
+```mermaid
+flowchart TD
+    A["Debut de saison\n(1er du mois, 00h00 Paris)"] --> B["Tous les joueurs :\nprofiles.diamonds = 0\nClassement vierge"]
+
+    B --> C["Joueurs accumulent\ndes diamonds\n(paris, parrainages, bonus)"]
+
+    C --> D["Classement saisonnier\nen temps reel\n(ORDER BY diamonds DESC)"]
+
+    D --> E["Countdown visible\ndans /classement\n(Timer Saison N)"]
+
+    E --> F{"Fin de saison ?\n(1er du mois suivant\n00h00 Paris)"}
+
+    F -->|Non| C
+
+    F -->|Oui| G["Distribution des recompenses\nselon classement final"]
+
+    G --> H["Reset global :\nprofiles.diamonds = 0\npour TOUS les joueurs"]
+
+    H --> I["Saison N+1\ndemarre immediatement"]
+
+    I --> A
+
+    subgraph PRESERVE["Donnees PRESERVEES au reset"]
+        P1["profiles.tokens"]
+        P2["profiles.total_bets / won_bets"]
+        P3["bets / combo_bets (historique)"]
+        P4["daily_diamond_ledger (historique)"]
+        P5["Statut premium / amis / parrainages"]
+    end
+
+    H -.->|"NE touche PAS"| PRESERVE
+
+    style A fill:#1a5c1a,color:#fff
+    style G fill:#b8860b,color:#fff
+    style H fill:#8b0000,color:#fff
+    style I fill:#1a5c1a,color:#fff
+    style PRESERVE fill:#1a3a5c,color:#fff
+```
+
+---
+
+## 9. Dépendances backend (tables et fonctions)
 
 ```mermaid
 erDiagram
@@ -534,7 +578,7 @@ erDiagram
 
 ---
 
-## 9. États d'un pari
+## 10. États d'un pari
 
 ```mermaid
 stateDiagram-v2
@@ -568,7 +612,7 @@ stateDiagram-v2
 
 ---
 
-## 10. États d'un match
+## 11. États d'un match
 
 ```mermaid
 stateDiagram-v2
@@ -600,7 +644,7 @@ stateDiagram-v2
 
 ---
 
-## 11. Arbre de décision — placement d'un pari
+## 12. Arbre de décision — placement d'un pari
 
 ```mermaid
 flowchart TD
@@ -635,7 +679,7 @@ flowchart TD
 
 ---
 
-## 12. Arbre de décision — réclamation de récompense journalière
+## 13. Arbre de décision — réclamation de récompense journalière
 
 ```mermaid
 flowchart TD

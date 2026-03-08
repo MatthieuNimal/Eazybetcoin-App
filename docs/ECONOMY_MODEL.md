@@ -302,7 +302,7 @@ Minuit Paris
 
 ---
 
-## 9. Classement global (Global Leaderboard)
+## 9. Classement global (Global Leaderboard) et saisons
 
 ### Critère de tri
 
@@ -310,13 +310,51 @@ Minuit Paris
 profiles.leaderboard_score
 ```
 
-Ce score est mis à jour lors des gains de diamonds. Le classement global est **cumulatif** (historique complet), contrairement au classement journalier qui est remis à zéro chaque jour.
+Ce score est mis à jour lors des gains de diamonds.
 
 ### Fonctions
 
 - `get_leaderboard(limit)` — top N global
 - `get_friends_leaderboard(user_id, limit)` — top N parmi les amis
 - `get_user_friends_rank(user_id)` — rang de l'utilisateur parmi ses amis
+
+### Système de saisons mensuelles
+
+Le classement global fonctionne par **saisons mensuelles**. A la fin de chaque saison :
+
+```
+1. Distribution des récompenses selon le classement final
+2. Reset global : profiles.diamonds → 0 pour TOUS les joueurs
+3. Nouvelle saison : le classement repart de zéro immédiatement
+```
+
+| Saison | Début | Fin |
+|--------|-------|-----|
+| Saison 1 | Lancement | 1 avril 2026 00h00 (Europe/Paris) |
+| Saison N | 1er du mois | 1er du mois suivant 00h00 (Europe/Paris) |
+
+### Ce que le reset de saison NE touche PAS
+
+| Donnee | Impactee par le reset ? |
+|--------|------------------------|
+| `profiles.diamonds` | OUI — remis a 0 |
+| `profiles.tokens` | NON |
+| `profiles.total_bets` / `won_bets` | NON |
+| `bets` / `combo_bets` (historique) | NON |
+| `daily_diamond_ledger` (historique) | NON |
+| Statut premium | NON |
+| Amis / parrainages | NON |
+
+### Impact economique des saisons
+
+Le reset saisonnier est le **mecanisme anti-inflation principal** pour les diamonds :
+
+- Les diamonds ne s'accumulent pas indefiniment dans le systeme
+- Les joueurs anciens ne conservent pas un avantage cumulatif permanent
+- Chaque saison offre une chance egale a tous les joueurs
+- Cree un cycle de competition regulier (mensuel) qui maintient l'engagement
+
+> **Note importante :** Le `leaderboard_score` cumulatif pourrait etre conserve comme historique global, mais le classement affiche dans l'application se base sur les diamonds actuels de la saison en cours.
 
 ---
 
@@ -555,6 +593,15 @@ flowchart TD
 ---
 
 ## 16. Risques d'inflation identifiés
+
+### Mitigation principale — Saisons mensuelles
+
+Le systeme de saisons mensuelles constitue le mecanisme anti-inflation le plus important pour les diamonds. En remettant a zero le solde de diamonds de tous les joueurs a chaque fin de saison, le systeme :
+
+- Empeche l'accumulation infinie de diamonds
+- Garantit que chaque saison est une competition equitable
+- Reduit l'avantage des joueurs anciens sur les nouveaux arrivants
+- Cree une pression naturelle pour depenser les diamonds avant la fin de saison (via les paris diamonds)
 
 ### Risque 1 — Détection de parrainage fragile (medium)
 
