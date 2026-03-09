@@ -46,6 +46,7 @@ export const CHALLENGE_LEAGUES = [
   'soccer_spain_la_liga',
   'soccer_italy_serie_a',
   'soccer_germany_bundesliga',
+  'soccer_uefa_champs_league',
 ];
 
 export const LEAGUE_NAMES: Record<string, string> = {
@@ -54,4 +55,5 @@ export const LEAGUE_NAMES: Record<string, string> = {
   'soccer_spain_la_liga': 'La Liga',
   'soccer_italy_serie_a': 'Serie A',
   'soccer_germany_bundesliga': 'Bundesliga',
+  'soccer_uefa_champs_league': 'Ligue des Champions',
 };
