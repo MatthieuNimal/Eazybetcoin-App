@@ -228,19 +228,19 @@ export default function ChallengesPage() {
         <div className="space-y-6">
           {activeChallenge && (
             <div className="relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 rounded-3xl blur-xl" />
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 rounded-3xl blur-xl" />
 
-              <div className="relative glassmorphism border border-[#2F6BFF]/30 rounded-3xl p-8">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-transparent rounded-full blur-3xl" />
+              <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-8">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
 
                 <div className="relative">
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#2F6BFF] to-[#1A4BC4] flex items-center justify-center shadow-lg shadow-[#2F6BFF]/30">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
                         <Flame size={24} className="text-white" />
                       </div>
                       <div>
-                        <div className="text-[#2F6BFF] text-xs font-bold uppercase tracking-wide">Challenge de la semaine</div>
+                        <div className="text-amber-400 text-xs font-bold uppercase tracking-wide">Challenge de la semaine</div>
                         <div className="text-white font-bold text-lg">{activeChallenge.name}</div>
                       </div>
                     </div>
@@ -250,15 +250,15 @@ export default function ChallengesPage() {
                     </div>
                   </div>
 
-                  <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#2F6BFF]/20 rounded-full blur-2xl" />
+                  <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
                     <div className="relative">
                       <div className="flex items-center justify-center gap-2 mb-3">
-                        <Trophy size={24} className="text-[#2F6BFF]" />
-                        <span className="text-[#2F6BFF] text-sm font-bold uppercase tracking-wider">Cagnotte hebdomadaire</span>
+                        <Trophy size={24} className="text-amber-400" />
+                        <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte hebdomadaire</span>
                       </div>
                       <div className="text-center">
-                        <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] mb-2">
+                        <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
                           {activeChallenge.prize_pool} $EZBC
                         </div>
                         <p className="text-white/60 text-xs">
@@ -300,7 +300,7 @@ export default function ChallengesPage() {
                     </div>
                   </div>
 
-                  <div className="p-4 bg-gradient-to-r from-[#2F6BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30 rounded-xl text-center">
+                  <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl text-center">
                     <p className="text-white/80 text-sm font-medium">
                       Rejoins le challenge et tente de remporter la cagnotte !
                     </p>
@@ -311,17 +311,17 @@ export default function ChallengesPage() {
           )}
 
           <div className="relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 rounded-3xl blur-xl" />
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-red-500/10 rounded-3xl blur-xl" />
 
-            <div className="relative glassmorphism border-2 border-[#2F6BFF]/50 rounded-3xl p-10 text-center bg-gradient-to-br from-[#2F6BFF]/5 via-[#007BFF]/5 to-[#1A4BC4]/5">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-transparent rounded-full blur-3xl" />
+            <div className="relative glassmorphism border-2 border-amber-500/50 rounded-3xl p-10 text-center bg-gradient-to-br from-amber-500/5 via-orange-500/5 to-red-500/5">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
 
               <div className="relative">
-                <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-[#2F6BFF] to-[#1A4BC4] flex items-center justify-center shadow-2xl shadow-[#2F6BFF]/30">
+                <div className="w-24 h-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/30">
                   <Crown size={48} className="text-white" />
                 </div>
 
-                <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] mb-3">
+                <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-red-400 mb-3">
                   Premium Requis
                 </h2>
 
@@ -329,24 +329,24 @@ export default function ChallengesPage() {
                   Le mode Challenges est réservé aux membres Premium. Débloquez l'accès aux compétitions d'élite et participez pour remporter la cagnotte.
                 </p>
 
-                <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30">
+                <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 border border-purple-500/30">
                   <div className="space-y-3 text-left max-w-sm mx-auto">
                     <div className="flex items-start gap-3">
-                      <Trophy size={20} className="text-[#2F6BFF] flex-shrink-0 mt-0.5" />
+                      <Trophy size={20} className="text-amber-400 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-white font-semibold text-sm">Challenges hebdomadaires exclusifs</p>
                         <p className="text-white/60 text-xs">Compétition d'élite avec cagnotte à gagner</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
-                      <Target size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                      <Target size={20} className="text-purple-400 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-white font-semibold text-sm">Classement en temps réel</p>
                         <p className="text-white/60 text-xs">Suivi instantané de ta progression</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">
-                      <Zap size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
+                      <Zap size={20} className="text-orange-400 flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="text-white font-semibold text-sm">Récompenses premium</p>
                         <p className="text-white/60 text-xs">Gagne des prix en cash chaque semaine</p>
@@ -357,7 +357,7 @@ export default function ChallengesPage() {
 
                 <button
                   onClick={() => router.push('/profil')}
-                  className="px-12 py-5 bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-[#2F6BFF]/40 transition-all active:scale-95 group relative overflow-hidden inline-flex items-center gap-3"
+                  className="px-12 py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/40 transition-all active:scale-95 group relative overflow-hidden inline-flex items-center gap-3"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
                   <Crown size={24} className="relative" />
@@ -393,9 +393,9 @@ export default function ChallengesPage() {
 
     if (apiStatus === 'NO_MATCHES') {
       return (
-        <div className="glassmorphism border border-[#2F6BFF]/30 rounded-2xl p-8 text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#2F6BFF]/10 flex items-center justify-center">
-            <AlertCircle size={28} className="text-[#2F6BFF]" />
+        <div className="glassmorphism border border-amber-500/30 rounded-2xl p-8 text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/10 flex items-center justify-center">
+            <AlertCircle size={28} className="text-amber-500" />
           </div>
           <h2 className="text-xl font-bold text-white mb-2">
             Aucun Match Disponible
@@ -425,21 +425,21 @@ export default function ChallengesPage() {
 
     return (
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/5 via-[#007BFF]/5 to-transparent rounded-3xl blur-xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-red-500/5 rounded-3xl blur-xl" />
 
-        <div className="relative glassmorphism border border-[#2F6BFF]/30 rounded-3xl p-8 hover:border-[#2F6BFF]/50 transition-all group shadow-2xl">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-transparent rounded-full blur-3xl" />
+        <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-8 hover:border-amber-500/50 transition-all group shadow-2xl">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
 
           <div className="relative">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#2F6BFF] to-[#1A4BC4] flex items-center justify-center shadow-lg shadow-[#2F6BFF]/30">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
                   <Crown size={24} className="text-white" />
                 </div>
                 <div>
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#2F6BFF]/20 to-[#007BFF]/20 border border-[#2F6BFF]/30 mb-2">
-                    <Crown size={12} className="text-[#2F6BFF]" />
-                    <span className="text-[#2F6BFF] text-xs font-bold tracking-wide">MODE PREMIUM</span>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-purple-500/20 border border-amber-500/30 mb-2">
+                    <Crown size={12} className="text-amber-400" />
+                    <span className="text-amber-400 text-xs font-bold tracking-wide">MODE PREMIUM</span>
                   </div>
                 </div>
               </div>
@@ -452,7 +452,7 @@ export default function ChallengesPage() {
 
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
-                <Flame size={20} className="text-[#2F6BFF]" />
+                <Flame size={20} className="text-orange-500" />
                 <h2 className="text-2xl font-bold text-white">
                   {activeChallenge.name}
                 </h2>
@@ -462,15 +462,15 @@ export default function ChallengesPage() {
               </p>
             </div>
 
-            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#2F6BFF]/20 rounded-full blur-2xl" />
+            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
               <div className="relative">
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <Trophy size={24} className="text-[#2F6BFF]" />
-                  <span className="text-[#2F6BFF] text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
+                  <Trophy size={24} className="text-amber-400" />
+                  <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
                 </div>
                 <div className="text-center">
-                  <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] mb-2">
+                  <div className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-2">
                     {activeChallenge.prize_pool} $EZBC
                   </div>
                   <p className="text-white/60 text-xs">
@@ -514,7 +514,7 @@ export default function ChallengesPage() {
 
             <button
               onClick={() => router.push(`/challenges/${activeChallenge.id}`)}
-              className="w-full py-4 bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-[#2F6BFF]/30 transition-all active:scale-95 flex items-center justify-center gap-3 group relative overflow-hidden"
+              className="w-full py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 flex items-center justify-center gap-3 group relative overflow-hidden"
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
               <Zap size={20} className="relative" />
@@ -535,18 +535,18 @@ export default function ChallengesPage() {
     <div className="min-h-screen bg-gradient-to-b from-[#0D1117] via-[#161B22] to-[#0D1117] px-4 py-8 pb-32">
       <div className="max-w-2xl mx-auto">
         <div className="relative mb-10">
-          <div className="absolute inset-0 bg-gradient-to-r from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 rounded-2xl blur-xl" />
-          <div className="relative flex items-center gap-4 p-6 glassmorphism border border-[#2F6BFF]/30 rounded-2xl">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] flex items-center justify-center shadow-lg shadow-[#2F6BFF]/30">
+          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-purple-500/10 to-red-500/10 rounded-2xl blur-xl" />
+          <div className="relative flex items-center gap-4 p-6 glassmorphism border border-amber-500/30 rounded-2xl">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
               <Crown size={32} className="text-white" />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4]">
+                <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-red-400">
                   Challenges
                 </h1>
-                <div className="px-2 py-0.5 rounded bg-gradient-to-r from-[#2F6BFF]/20 to-[#007BFF]/20 border border-[#2F6BFF]/30">
-                  <span className="text-[#2F6BFF] text-xs font-bold">PREMIUM</span>
+                <div className="px-2 py-0.5 rounded bg-gradient-to-r from-amber-500/20 to-purple-500/20 border border-amber-500/30">
+                  <span className="text-amber-400 text-xs font-bold">PREMIUM</span>
                 </div>
               </div>
               <p className="text-white/70 text-sm">
