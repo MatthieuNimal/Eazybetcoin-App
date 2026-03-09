@@ -507,8 +507,8 @@ export default function ChallengeDetailPage() {
         {activeTab === 'matches' && (
           <>
             {!hasEntered ? (
-              <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-8 text-center">
-                <Lock size={48} className="mx-auto mb-4 text-amber-500" />
+              <div className="glassmorphism border border-[#2F6BFF]/30 bg-[#2F6BFF]/5 rounded-2xl p-8 text-center">
+                <Lock size={48} className="mx-auto mb-4 text-[#2F6BFF]" />
                 <h3 className="text-xl font-bold text-white mb-2">Challenge verrouillé</h3>
                 <p className="text-white/70 text-sm mb-6">
                   Vous devez entrer dans le challenge pour accéder aux matchs et faire vos pronos.
@@ -545,16 +545,16 @@ export default function ChallengeDetailPage() {
           <>
             {!hasEntered ? (
               <div className="relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-red-500/5 rounded-3xl blur-xl" />
-                <div className="relative glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-3xl p-8 text-center">
-                  <Lock size={48} className="mx-auto mb-4 text-amber-400" />
+                <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/5 via-[#007BFF]/5 to-transparent rounded-3xl blur-xl" />
+                <div className="relative glassmorphism border border-[#2F6BFF]/30 bg-[#2F6BFF]/5 rounded-3xl p-8 text-center">
+                  <Lock size={48} className="mx-auto mb-4 text-[#2F6BFF]" />
                   <h3 className="text-xl font-bold text-white mb-2">Classement Verrouillé</h3>
                   <p className="text-white/70 text-sm mb-6 leading-relaxed">
                     Entre dans le challenge pour apparaître au classement et commencer à gagner des points
                   </p>
                   <button
                     onClick={() => setActiveTab('info')}
-                    className="px-8 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 group relative overflow-hidden"
+                    className="px-8 py-4 bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] text-white font-bold rounded-xl hover:shadow-2xl hover:shadow-[#2F6BFF]/30 transition-all active:scale-95 group relative overflow-hidden"
                   >
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
                     <span className="relative">Voir les infos et entrer</span>
@@ -566,7 +566,7 @@ export default function ChallengeDetailPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <Trophy size={20} className="text-amber-400" />
+                      <Trophy size={20} className="text-[#2F6BFF]" />
                       <span className="text-white font-bold text-lg">
                         {leaderboard.length} participant{leaderboard.length > 1 ? 's' : ''}
                       </span>
@@ -602,12 +602,12 @@ export default function ChallengeDetailPage() {
                   <>
                     {leaderboard.slice(0, 3).length > 0 && (
                       <div className="relative overflow-hidden mb-8">
-                        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-transparent rounded-3xl blur-xl" />
-                        <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-6">
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/5 via-[#007BFF]/5 to-transparent rounded-3xl blur-xl" />
+                        <div className="relative glassmorphism border border-[#2F6BFF]/30 rounded-3xl p-6">
                           <div className="text-center mb-6">
-                            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-full border border-amber-500/30">
-                              <Trophy size={20} className="text-amber-400" />
-                              <span className="text-amber-400 font-bold text-sm">TOP 3</span>
+                            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#2F6BFF]/20 to-[#007BFF]/20 rounded-full border border-[#2F6BFF]/30">
+                              <Trophy size={20} className="text-[#2F6BFF]" />
+                              <span className="text-[#2F6BFF] font-bold text-sm">TOP 3</span>
                             </div>
                           </div>
 

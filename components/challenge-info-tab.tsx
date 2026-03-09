@@ -32,17 +32,17 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
   return (
     <div className="space-y-6 pb-24">
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-purple-500/5 to-red-500/5 rounded-3xl blur-xl" />
-        <div className="relative glassmorphism border border-amber-500/30 rounded-3xl p-8">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-amber-500/10 via-purple-500/10 to-transparent rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2F6BFF]/5 via-[#007BFF]/5 to-transparent rounded-3xl blur-xl" />
+        <div className="relative glassmorphism border border-[#2F6BFF]/30 rounded-3xl p-8">
+          <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-transparent rounded-full blur-3xl" />
 
           <div className="relative">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2F6BFF] to-[#1A4BC4] flex items-center justify-center">
                 <Crown size={20} className="text-white" />
               </div>
-              <div className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 to-purple-500/20 border border-amber-500/30">
-                <span className="text-amber-400 text-xs font-bold">MODE PREMIUM</span>
+              <div className="px-3 py-1 rounded-full bg-gradient-to-r from-[#2F6BFF]/20 to-[#007BFF]/20 border border-[#2F6BFF]/30">
+                <span className="text-[#2F6BFF] text-xs font-bold">MODE PREMIUM</span>
               </div>
             </div>
 
@@ -51,19 +51,19 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
               Pronostique les matchs de la semaine et grimpe au classement pour remporter la cagnotte
             </p>
 
-            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 via-yellow-500/10 to-orange-500/10 border border-amber-500/30 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl" />
+            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-br from-[#2F6BFF]/10 via-[#007BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-[#2F6BFF]/20 rounded-full blur-2xl" />
               <div className="relative">
                 <div className="flex items-center justify-center gap-2 mb-3">
-                  <Trophy size={28} className="text-amber-400" />
-                  <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
+                  <Trophy size={28} className="text-[#2F6BFF]" />
+                  <span className="text-[#2F6BFF] text-sm font-bold uppercase tracking-wider">Cagnotte à gagner</span>
                 </div>
                 <div className="text-center">
-                  <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 mb-3">
+                  <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] mb-3">
                     {challenge.prize_pool || 5000} $EZBC
                   </div>
-                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500/20 to-orange-500/20 rounded-xl border border-amber-500/30">
-                    <TrendingUp size={16} className="text-amber-400" />
+                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#2F6BFF]/20 to-[#007BFF]/20 rounded-xl border border-[#2F6BFF]/30">
+                    <TrendingUp size={16} className="text-[#2F6BFF]" />
                     <p className="text-white/80 text-sm font-medium">
                       Plus tu montes au classement, plus ta récompense est élevée
                     </p>
@@ -76,7 +76,7 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
               <button
                 onClick={onEnter}
                 disabled={isEntering}
-                className="w-full py-5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-amber-500/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
+                className="w-full py-5 bg-gradient-to-r from-[#2F6BFF] via-[#007BFF] to-[#1A4BC4] text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-[#2F6BFF]/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 group relative overflow-hidden"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
                 <Zap size={24} className="relative" />
@@ -174,11 +174,11 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
           </div>
         </div>
 
-        <div className="mt-5 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl">
+        <div className="mt-5 p-4 bg-gradient-to-r from-[#2F6BFF]/10 to-[#1A4BC4]/10 border border-[#2F6BFF]/30 rounded-xl">
           <div className="flex items-start gap-2">
-            <Zap size={16} className="text-amber-400 flex-shrink-0 mt-0.5" />
+            <Zap size={16} className="text-[#2F6BFF] flex-shrink-0 mt-0.5" />
             <div>
-              <div className="text-amber-400 text-sm font-bold mb-1">Astuce</div>
+              <div className="text-[#2F6BFF] text-sm font-bold mb-1">Astuce</div>
               <div className="text-white/70 text-xs leading-relaxed">
                 La cote utilisée correspond au résultat que tu prédis (1, X ou 2). Plus la cote est élevée, plus tu gagnes de points !
               </div>
@@ -213,11 +213,11 @@ export function ChallengeInfoTab({ challenge, hasEntered, onEnter, isEntering }:
       </div>
 
       {!hasEntered && (
-        <div className="glassmorphism border border-amber-500/30 bg-amber-500/5 rounded-2xl p-6">
+        <div className="glassmorphism border border-[#2F6BFF]/30 bg-[#2F6BFF]/5 rounded-2xl p-6">
           <div className="flex items-start gap-3">
-            <Lock className="text-amber-500 flex-shrink-0" size={20} />
+            <Lock className="text-[#2F6BFF] flex-shrink-0" size={20} />
             <div>
-              <div className="text-amber-500 font-bold mb-1">Challenge verrouillé</div>
+              <div className="text-[#2F6BFF] font-bold mb-1">Challenge verrouillé</div>
               <div className="text-white/70 text-sm">
                 Entrez dans le challenge pour accéder aux matchs, faire vos pronos et apparaître dans le classement.
               </div>
