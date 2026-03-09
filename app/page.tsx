@@ -125,30 +125,27 @@ export default function Home() {
 
   useEffect(() => {
     async function loadMatches() {
-      console.log('[Home] Loading matches for sport:', activeSport);
       setLoading(true);
-      const data = await fetchAvailableMatches('real', activeSport);
-      console.log('[Home] Loaded matches count:', data.length);
+      const data = await fetchAvailableMatches('real', activeSport, true, user?.id);
       setMatches(data);
       setLoading(false);
     }
 
     async function loadActiveBets() {
       setLoading(true);
-      const data = await getUserBets('active');
+      const data = await getUserBets('active', true, user?.id);
       setActiveBets(data);
       setLoading(false);
     }
 
     async function loadFinishedBets() {
       setLoading(true);
-      const data = await getUserBets('history');
+      const data = await getUserBets('history', true, user?.id);
       setFinishedBets(data);
       setLoading(false);
     }
 
     if (user && activeTab === 'upcoming') {
-      console.log('[Home] Effect triggered - loading matches');
       loadMatches();
     } else if (user && activeTab === 'played') {
       loadActiveBets();
@@ -168,7 +165,6 @@ export default function Home() {
     };
 
     const handleMatchesSynced = () => {
-      console.log('[Home] Matches synced event received!');
       invalidateMatchesCache();
     };
 
@@ -187,18 +183,13 @@ export default function Home() {
 
     const handleVisibilityChange = () => {
       isTabActive = !document.hidden;
-      console.log('[Home] Tab visibility changed:', isTabActive ? 'active' : 'inactive');
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const interval = setInterval(() => {
-      if (!isTabActive) {
-        console.log('[Home] Skipping polling - tab is inactive');
-        return;
-      }
+      if (!isTabActive) return;
 
-      console.log('[Home] Invalidating cache for auto-refresh...');
       invalidateBetsCache();
       invalidateMatchesCache();
     }, 120000);
@@ -214,8 +205,10 @@ export default function Home() {
 
     const LAST_WIN_CHECK_KEY = 'eazybet_last_win_check';
     const WIN_NOTIFICATION_KEY = 'eazybet_shown_wins';
+    let isTabActive = true;
 
     const checkForNewWins = async () => {
+      if (!isTabActive) return;
       try {
         const [simpleBetsResult, comboBetsResult] = await Promise.all([
           supabase
@@ -273,11 +266,20 @@ export default function Home() {
       }
     };
 
+    const handleVisibility = () => {
+      isTabActive = document.visibilityState === 'visible';
+      if (isTabActive) checkForNewWins();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
     checkForNewWins();
 
-    const interval = setInterval(checkForNewWins, 30000);
+    const interval = setInterval(checkForNewWins, 120000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [user]);
 
   if (showSplash || !mounted || authLoading) {

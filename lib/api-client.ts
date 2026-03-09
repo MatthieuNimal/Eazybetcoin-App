@@ -36,33 +36,26 @@ function getSportTimeHorizon(sportType?: string): number {
   }
 }
 
-export async function fetchAvailableMatches(mode?: 'fictif' | 'real', sportType?: string, useCache: boolean = true): Promise<Match[]> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+export async function fetchAvailableMatches(mode?: 'fictif' | 'real', sportType?: string, useCache: boolean = true, userId?: string): Promise<Match[]> {
+  let uid = userId;
+  if (!uid) {
+    const { data: { user } } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) return [];
 
   const cacheKey = `${mode || 'all'}_${sportType || 'all'}`;
   const cachedData = useCache ? useCacheStore.getState().getMatchesCache(cacheKey) : null;
 
   if (cachedData) {
-    console.log('[fetchAvailableMatches] Returning cached data for:', cacheKey);
     return cachedData;
   }
-
-  console.log('[fetchAvailableMatches] Cache miss, fetching from API for:', cacheKey);
 
   const now = new Date();
   const nowISO = now.toISOString();
 
   const daysAhead = getSportTimeHorizon(sportType);
   const futureDate = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);
-
-  console.log('[fetchAvailableMatches] Parameters:', {
-    mode,
-    sportType,
-    daysAhead,
-    now: nowISO,
-    futureDate: futureDate.toISOString()
-  });
 
   let query = supabase
     .from('matches')
@@ -80,39 +73,35 @@ export async function fetchAvailableMatches(mode?: 'fictif' | 'real', sportType?
     query = query.eq('sport_type', sportType);
   }
 
-  const { data: matches, error } = await query;
+  const [matchesResult, userBetsResult, comboBetsResult] = await Promise.all([
+    query,
+    supabase
+      .from('bets')
+      .select('match_id')
+      .eq('user_id', uid)
+      .is('is_win', null),
+    supabase
+      .from('combo_bets')
+      .select('combo_bet_selections(match_id)')
+      .eq('user_id', uid)
+      .is('is_win', null),
+  ]);
 
-  console.log('[fetchAvailableMatches] Query result:', {
-    matchCount: matches?.length || 0,
-    error: error?.message,
-    firstMatch: matches?.[0]
-  });
+  const { data: matches, error } = matchesResult;
 
   if (error) {
     console.error('Error fetching matches:', error);
     return [];
   }
 
-  const { data: userBets } = await supabase
-    .from('bets')
-    .select('match_id')
-    .eq('user_id', user.id)
-    .is('is_win', null);
-
-  const { data: comboBets } = await supabase
-    .from('combo_bets')
-    .select('combo_bet_selections(match_id)')
-    .eq('user_id', user.id)
-    .is('is_win', null);
-
   const bettedMatchIds = new Set<string>();
 
-  if (userBets) {
-    userBets.forEach(bet => bettedMatchIds.add(bet.match_id));
+  if (userBetsResult.data) {
+    userBetsResult.data.forEach(bet => bettedMatchIds.add(bet.match_id));
   }
 
-  if (comboBets) {
-    comboBets.forEach(combo => {
+  if (comboBetsResult.data) {
+    comboBetsResult.data.forEach(combo => {
       if (combo.combo_bet_selections) {
         combo.combo_bet_selections.forEach((sel: any) => {
           bettedMatchIds.add(sel.match_id);
@@ -121,16 +110,9 @@ export async function fetchAvailableMatches(mode?: 'fictif' | 'real', sportType?
     });
   }
 
-  console.log('[fetchAvailableMatches] Filtering:', {
-    totalMatches: matches?.length || 0,
-    bettedMatches: bettedMatchIds.size,
-    availableMatches: (matches || []).filter(match => !bettedMatchIds.has(match.id)).length
-  });
-
   const filteredMatches = (matches || []).filter(match => !bettedMatchIds.has(match.id));
 
   useCacheStore.getState().setMatchesCache(cacheKey, filteredMatches);
-  console.log('[fetchAvailableMatches] Cached data for:', cacheKey);
 
   return filteredMatches;
 }
@@ -152,17 +134,39 @@ async function updateMatchStatusesInternal(now: string) {
     .lt('match_date', twoHoursAgo);
 }
 
-export async function placeBet(matchId: string, amount: number, choice: 'A' | 'Draw' | 'B', currency: 'tokens' | 'diamonds' = 'tokens') {
+export async function placeBet(matchId: string, amount: number, choice: 'A' | 'Draw' | 'B', currency: 'tokens' | 'diamonds' = 'tokens', userId?: string) {
   if (amount <= 0) {
     throw new Error('Le montant doit être supérieur à 0');
   }
 
-  const { data: match } = await supabase
-    .from('matches')
-    .select('*')
-    .eq('id', matchId)
-    .maybeSingle();
+  let uid = userId;
+  if (!uid) {
+    const { data: { user } } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) {
+    throw new Error('Non authentifié');
+  }
 
+  const [matchResult, dailyBetsResult, profileResult] = await Promise.all([
+    supabase
+      .from('matches')
+      .select('*')
+      .eq('id', matchId)
+      .maybeSingle(),
+    supabase
+      .rpc('get_user_daily_bets_count', {
+        p_user_id: uid,
+        p_target_date: null
+      }),
+    supabase
+      .from('profiles')
+      .select('tokens, diamonds, total_bets')
+      .eq('id', uid)
+      .maybeSingle(),
+  ]);
+
+  const { data: match } = matchResult;
   if (!match) {
     throw new Error('Match non trouvé');
   }
@@ -171,28 +175,13 @@ export async function placeBet(matchId: string, amount: number, choice: 'A' | 'D
     throw new Error('Ce match n\'est plus disponible pour les paris');
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    throw new Error('Non authentifié');
-  }
-
-  // Check daily bet limit - function uses Paris timezone by default
-  const { data: dailyBetsCount } = await supabase
-    .rpc('get_user_daily_bets_count', {
-      p_user_id: user.id,
-      p_target_date: null
-    });
-
+  const { data: dailyBetsCount } = dailyBetsResult;
   const DAILY_BET_LIMIT = 5;
   if (dailyBetsCount && dailyBetsCount >= DAILY_BET_LIMIT) {
     throw new Error(`Limite journalière atteinte ! Vous ne pouvez placer que ${DAILY_BET_LIMIT} paris par jour. Revenez demain pour parier à nouveau.`);
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('tokens, diamonds, total_bets')
-    .eq('id', user.id)
-    .maybeSingle();
+  const { data: profile } = profileResult;
 
   if (!profile) {
     throw new Error('Profil non trouvé');
@@ -221,12 +210,12 @@ export async function placeBet(matchId: string, amount: number, choice: 'A' | 'D
   await supabase
     .from('profiles')
     .update(updateData)
-    .eq('id', user.id);
+    .eq('id', uid);
 
   const { data: bet, error } = await supabase
     .from('bets')
     .insert({
-      user_id: user.id,
+      user_id: uid,
       match_id: matchId,
       amount,
       choice,
@@ -253,7 +242,7 @@ export async function placeBet(matchId: string, amount: number, choice: 'A' | 'D
     await supabase
       .from('profiles')
       .update(rollbackData)
-      .eq('id', user.id);
+      .eq('id', uid);
     throw new Error('Erreur lors du pari');
   }
 
@@ -263,7 +252,8 @@ export async function placeBet(matchId: string, amount: number, choice: 'A' | 'D
 export async function placeCombobet(
   selections: Array<{ matchId: string; choice: 'A' | 'Draw' | 'B'; odds: number }>,
   amount: number,
-  currency: 'tokens' | 'diamonds' = 'tokens'
+  currency: 'tokens' | 'diamonds' = 'tokens',
+  userId?: string
 ) {
   if (amount <= 0) {
     throw new Error('Le montant doit être supérieur à 0');
@@ -273,28 +263,34 @@ export async function placeCombobet(
     throw new Error('Un pari combiné nécessite au moins 2 sélections');
   }
 
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  let uid = userId;
+  if (!uid) {
+    const { data: { user } } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) {
     throw new Error('Non authentifié');
   }
 
-  // Check daily bet limit (combo bet counts as 1) - function uses Paris timezone by default
-  const { data: dailyBetsCount } = await supabase
-    .rpc('get_user_daily_bets_count', {
-      p_user_id: user.id,
+  const [dailyBetsResult, profileResult] = await Promise.all([
+    supabase.rpc('get_user_daily_bets_count', {
+      p_user_id: uid,
       p_target_date: null
-    });
+    }),
+    supabase
+      .from('profiles')
+      .select('tokens, diamonds, total_bets')
+      .eq('id', uid)
+      .maybeSingle(),
+  ]);
 
+  const { data: dailyBetsCount } = dailyBetsResult;
   const DAILY_BET_LIMIT = 5;
   if (dailyBetsCount && dailyBetsCount >= DAILY_BET_LIMIT) {
     throw new Error(`Limite journalière atteinte ! Vous ne pouvez placer que ${DAILY_BET_LIMIT} paris par jour. Revenez demain pour parier à nouveau.`);
   }
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('tokens, diamonds, total_bets')
-    .eq('id', user.id)
-    .maybeSingle();
+  const { data: profile } = profileResult;
 
   if (!profile) {
     throw new Error('Profil non trouvé');
@@ -341,12 +337,12 @@ export async function placeCombobet(
   await supabase
     .from('profiles')
     .update(updateData)
-    .eq('id', user.id);
+    .eq('id', uid);
 
   const { data: comboBet, error: comboBetError } = await supabase
     .from('combo_bets')
     .insert({
-      user_id: user.id,
+      user_id: uid,
       amount,
       bet_currency: currency,
       total_odds: totalOdds,
@@ -368,7 +364,7 @@ export async function placeCombobet(
     await supabase
       .from('profiles')
       .update(rollbackData)
-      .eq('id', user.id);
+      .eq('id', uid);
     throw new Error('Erreur lors du pari combiné');
   }
 
@@ -400,16 +396,20 @@ export async function placeCombobet(
     await supabase
       .from('profiles')
       .update(rollbackData)
-      .eq('id', user.id);
+      .eq('id', uid);
     throw new Error('Erreur lors de la création des sélections');
   }
 
   return comboBet;
 }
 
-export async function getUserBets(status?: 'active' | 'history', useCache: boolean = true): Promise<any[]> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+export async function getUserBets(status?: 'active' | 'history', useCache: boolean = true, userId?: string): Promise<any[]> {
+  let uid = userId;
+  if (!uid) {
+    const { data: { user } } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) return [];
 
   const cacheStore = useCacheStore.getState();
   let cachedData = null;
@@ -422,12 +422,9 @@ export async function getUserBets(status?: 'active' | 'history', useCache: boole
     }
 
     if (cachedData) {
-      console.log('[getUserBets] Returning cached data for:', status);
       return cachedData;
     }
   }
-
-  console.log('[getUserBets] Cache miss, fetching from API for:', status);
 
   let simpleBetsQuery = supabase
     .from('bets')
@@ -446,7 +443,7 @@ export async function getUserBets(status?: 'active' | 'history', useCache: boole
         odds_b
       )
     `)
-    .eq('user_id', user.id);
+    .eq('user_id', uid);
 
   let comboBetsQuery = supabase
     .from('combo_bets')
@@ -469,7 +466,7 @@ export async function getUserBets(status?: 'active' | 'history', useCache: boole
         )
       )
     `)
-    .eq('user_id', user.id);
+    .eq('user_id', uid);
 
   if (status === 'active') {
     simpleBetsQuery = simpleBetsQuery.is('is_win', null);
@@ -540,56 +537,40 @@ export async function resetUserAccount() {
   return response.json();
 }
 
-export async function earnTokens(taps: number = 1) {
-  console.log('[earnTokens] ========== START ==========');
-  console.log('[earnTokens] Called with taps:', taps);
-
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  console.log('[earnTokens] Auth check:', { hasUser: !!user, userId: user?.id, authError });
-
-  if (!user) {
-    console.error('[earnTokens] No user found!');
+export async function earnTokens(taps: number = 1, userId?: string) {
+  let uid = userId;
+  if (!uid) {
+    const { data: { user } } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) {
     throw new Error('Non authentifié');
   }
 
   const tokensEarned = taps * 1;
 
-  console.log('[earnTokens] Tokens to earn:', tokensEarned);
-
-  console.log('[earnTokens] Calling increment_tokens RPC...');
   const { data: newBalance, error: updateError } = await supabase
     .rpc('increment_tokens', {
-      p_user_id: user.id,
+      p_user_id: uid,
       p_amount: tokensEarned
     });
 
-  console.log('[earnTokens] RPC result:', { newBalance, updateError });
-
   if (updateError) {
-    console.error('[earnTokens] RPC error details:', JSON.stringify(updateError));
     throw new Error('Erreur lors de la mise à jour des jetons: ' + updateError.message);
   }
 
-  console.log('[earnTokens] Inserting tap record...');
   const { error: insertError } = await supabase
     .from('tap_earnings')
     .insert({
-      user_id: user.id,
+      user_id: uid,
       tokens_earned: tokensEarned,
     });
 
-  console.log('[earnTokens] Insert result:', { insertError });
-
-  const result = {
+  return {
     tokens_earned: tokensEarned,
     new_balance: newBalance,
     remaining_taps: null,
   };
-
-  console.log('[earnTokens] ========== SUCCESS ==========');
-  console.log('[earnTokens] Returning:', result);
-
-  return result;
 }
 
 export async function getLeaderboard(limit: number = 100, offset: number = 0) {

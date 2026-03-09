@@ -11,7 +11,7 @@ import { getTimeUntilMidnightParis } from '@/lib/timezone-utils';
 
 export function BetSlip() {
   const { selections, removeSelection, clearSelections } = useBetStore();
-  const { profile, refreshProfile } = useAuth();
+  const { profile, refreshProfile, user } = useAuth();
   const { isExpanded, setIsExpanded } = useBetSlipUIStore();
   const { dailyTickets } = useUserStore();
   const [amount, setAmount] = useState('');
@@ -115,11 +115,11 @@ export function BetSlip() {
         }));
 
         console.log('[BetSlip] Placing combo bet...', comboSelections);
-        await placeCombobet(comboSelections, betAmount, currency);
+        await placeCombobet(comboSelections, betAmount, currency, user?.id);
       } else {
         const choice = selection.betType === 'home' ? 'A' : selection.betType === 'draw' ? 'Draw' : 'B';
         console.log('[BetSlip] Placing single bet...', { matchId: selection.match.id, amount: betAmount, choice, currency });
-        await placeBet(selection.match.id, betAmount, choice, currency);
+        await placeBet(selection.match.id, betAmount, choice, currency, user?.id);
       }
 
       console.log('[BetSlip] Bet placed successfully!');

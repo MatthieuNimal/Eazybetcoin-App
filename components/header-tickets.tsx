@@ -1,22 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase-client';
 import { useUserStore, useCacheStore } from '@/lib/store';
+import { useAuth } from '@/lib/auth-context';
 import { Ticket, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getTimeUntilMidnightParis } from '@/lib/timezone-utils';
 
 export function HeaderTickets() {
   const { dailyTickets, setDailyTickets, decrementTicket } = useUserStore();
+  const { user } = useAuth();
   const [isAnimating, setIsAnimating] = useState(false);
   const [timeUntilReset, setTimeUntilReset] = useState({ hours: 0, minutes: 0, seconds: 0 });
   const [showResetTimer, setShowResetTimer] = useState(false);
 
-  const fetchTickets = async (useCache: boolean = true) => {
+  const fetchTickets = useCallback(async (useCache: boolean = true) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      if (!user?.id) {
         setDailyTickets(5);
         return;
       }
@@ -24,14 +25,12 @@ export function HeaderTickets() {
       const cachedCount = useCache ? useCacheStore.getState().getDailyBetsCountCache() : null;
 
       if (cachedCount !== null) {
-        console.log('[HeaderTickets] Using cached daily bets count:', cachedCount);
         const DAILY_BET_LIMIT = 5;
         const ticketsRemaining = Math.max(0, DAILY_BET_LIMIT - cachedCount);
         setDailyTickets(ticketsRemaining);
         return;
       }
 
-      console.log('[HeaderTickets] Fetching daily bets count from API');
       const { data: dailyBetsCount, error } = await supabase
         .rpc('get_user_daily_bets_count', {
           p_user_id: user.id,
@@ -54,7 +53,7 @@ export function HeaderTickets() {
       console.error('Erreur lors de la récupération des tickets:', error);
       setDailyTickets(5);
     }
-  };
+  }, [user?.id, setDailyTickets]);
 
   useEffect(() => {
     fetchTickets();
@@ -63,13 +62,14 @@ export function HeaderTickets() {
 
     const handleVisibilityChange = () => {
       isTabActive = !document.hidden;
+      if (isTabActive) fetchTickets();
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const intervalId = setInterval(() => {
       if (isTabActive) {
-        fetchTickets(false);
+        fetchTickets();
       }
     }, 120000);
 
@@ -81,6 +81,9 @@ export function HeaderTickets() {
     const handleBetPlaced = () => {
       setIsAnimating(true);
       decrementTicket();
+      useCacheStore.getState().setDailyBetsCountCache(
+        (useCacheStore.getState().getDailyBetsCountCache() ?? 0) + 1
+      );
       fetchTickets(false);
       setTimeout(() => {
         setIsAnimating(false);
@@ -109,7 +112,7 @@ export function HeaderTickets() {
         window.removeEventListener('ticket-used', handleTicketUsed);
       }
     };
-  }, [decrementTicket, setDailyTickets]);
+  }, [fetchTickets, decrementTicket]);
 
   const ticketColor = dailyTickets === 0
     ? 'from-red-600/20 to-orange-600/20 border-red-500/30'

@@ -126,8 +126,10 @@ export default function ChallengeDetailPage() {
     if (!hasEntered || activeTab !== 'leaderboard') return;
 
     const interval = setInterval(() => {
-      fetchLeaderboard();
-    }, 30000);
+      if (document.visibilityState === 'visible') {
+        fetchLeaderboard();
+      }
+    }, 60000);
 
     return () => clearInterval(interval);
   }, [hasEntered, activeTab, fetchLeaderboard]);
@@ -200,137 +202,105 @@ export default function ChallengeDetailPage() {
 
   const fetchChallengeData = async () => {
     try {
-      console.log('[Challenge Detail] Fetching data for challenge:', challengeId);
       const { supabase } = await import('@/lib/supabase-client');
 
-      const { data: challengeData, error: challengeError } = await supabase
-        .from('challenges')
-        .select('*')
-        .eq('id', challengeId)
-        .maybeSingle();
+      const [challengeResult, matchesResult] = await Promise.all([
+        supabase
+          .from('challenges')
+          .select('*')
+          .eq('id', challengeId)
+          .maybeSingle(),
+        supabase
+          .from('challenge_matches')
+          .select(`
+            *,
+            match:matches (
+              id,
+              team_a,
+              team_b,
+              odds_a,
+              odds_draw,
+              odds_b,
+              match_date,
+              status,
+              score_home,
+              score_away,
+              competition,
+              team_a_badge,
+              team_b_badge
+            )
+          `)
+          .eq('challenge_id', challengeId)
+          .order('order_position', { ascending: true }),
+      ]);
 
-      if (challengeError) {
-        console.error('[Challenge Detail] Error fetching challenge:', challengeError);
+      if (challengeResult.data) {
+        setChallenge(challengeResult.data);
       }
 
-      if (challengeData) {
-        console.log('[Challenge Detail] Challenge found:', challengeData.name);
-        setChallenge(challengeData);
-      } else {
-        console.warn('[Challenge Detail] No challenge found with ID:', challengeId);
-      }
-
-      console.log('[Challenge Detail] Fetching challenge matches...');
-      const { data: challengeMatches, error: matchesError } = await supabase
-        .from('challenge_matches')
-        .select(`
-          *,
-          match:matches (
-            id,
-            team_a,
-            team_b,
-            odds_a,
-            odds_draw,
-            odds_b,
-            match_date,
-            status,
-            score_home,
-            score_away,
-            competition,
-            team_a_badge,
-            team_b_badge
-          )
-        `)
-        .eq('challenge_id', challengeId)
-        .order('order_position', { ascending: true });
-
-      if (matchesError) {
-        console.error('[Challenge Detail] Error fetching matches:', matchesError);
-      } else {
-        console.log('[Challenge Detail] Fetched matches:', challengeMatches?.length || 0, 'matches');
-        if (challengeMatches && challengeMatches.length > 0) {
-          console.log('[Challenge Detail] First match:', challengeMatches[0]);
-        }
-      }
-
-      if (challengeMatches) {
-        setMatches(challengeMatches);
+      if (matchesResult.data) {
+        setMatches(matchesResult.data);
       }
 
       if (user) {
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('id', user.id)
+        const { data: entryData } = await supabase
+          .from('challenge_entries')
+          .select('*')
+          .eq('challenge_id', challengeId)
+          .eq('user_id', user.id)
           .maybeSingle();
 
-        if (profileData) {
-          const { data: entryData } = await supabase
-            .from('challenge_entries')
+        if (entryData) {
+          setHasEntered(true);
+
+          let { data: gridData } = await supabase
+            .from('challenge_grids')
             .select('*')
             .eq('challenge_id', challengeId)
-            .eq('user_id', profileData.id)
+            .eq('user_id', user.id)
             .maybeSingle();
 
-          if (entryData) {
-            setHasEntered(true);
-
-            let { data: gridData } = await supabase
+          if (!gridData) {
+            const { data: newGrid } = await supabase
               .from('challenge_grids')
+              .insert({
+                challenge_id: challengeId,
+                user_id: user.id,
+              })
+              .select()
+              .single();
+
+            gridData = newGrid;
+          }
+
+          if (gridData) {
+            setUserGrid(gridData);
+
+            const { data: predictionsData } = await supabase
+              .from('challenge_predictions')
               .select('*')
-              .eq('challenge_id', challengeId)
-              .eq('user_id', profileData.id)
-              .maybeSingle();
+              .eq('grid_id', gridData.id);
 
-            if (!gridData) {
-              const { data: newGrid } = await supabase
-                .from('challenge_grids')
-                .insert({
-                  challenge_id: challengeId,
-                  user_id: profileData.id,
-                })
-                .select()
-                .single();
-
-              gridData = newGrid;
-            }
-
-            if (gridData) {
-              setUserGrid(gridData);
-
-              const { data: predictionsData } = await supabase
-                .from('challenge_predictions')
-                .select('*')
-                .eq('grid_id', gridData.id);
-
-              if (predictionsData) {
-                const predMap: Record<string, Prediction> = {};
-                predictionsData.forEach((pred: any) => {
-                  predMap[pred.challenge_match_id] = {
-                    challenge_match_id: pred.challenge_match_id,
-                    predicted_home_score: pred.predicted_home_score,
-                    predicted_away_score: pred.predicted_away_score,
-                    is_validated: pred.is_validated || false,
-                    validated_at: pred.validated_at,
-                    points_earned: pred.points_earned,
-                    is_resolved: pred.is_resolved,
-                  };
-                });
-                setPredictions(predMap);
-              }
+            if (predictionsData) {
+              const predMap: Record<string, Prediction> = {};
+              predictionsData.forEach((pred: any) => {
+                predMap[pred.challenge_match_id] = {
+                  challenge_match_id: pred.challenge_match_id,
+                  predicted_home_score: pred.predicted_home_score,
+                  predicted_away_score: pred.predicted_away_score,
+                  is_validated: pred.is_validated || false,
+                  validated_at: pred.validated_at,
+                  points_earned: pred.points_earned,
+                  is_resolved: pred.is_resolved,
+                };
+              });
+              setPredictions(predMap);
             }
           }
         }
       }
 
-      const { data: leaderboardData } = await supabase
-        .rpc('get_challenge_leaderboard', {
-          p_challenge_id: challengeId,
-        });
-
-      if (leaderboardData) {
-        setLeaderboard(leaderboardData);
-      }
+      await fetchLeaderboard();
     } catch (error) {
       console.error('Error fetching challenge data:', error);
     } finally {

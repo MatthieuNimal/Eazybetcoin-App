@@ -88,8 +88,25 @@ export default function ClassementPage() {
 
   useEffect(() => {
     loadRequestsCount();
-    const interval = setInterval(loadRequestsCount, 120000);
-    return () => clearInterval(interval);
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadRequestsCount();
+      }
+    }, 120000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadRequestsCount();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadRequestsCount]);
 
   return (

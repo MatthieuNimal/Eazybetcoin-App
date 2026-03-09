@@ -42,12 +42,11 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
   const [earnedToday, setEarnedToday] = useState(0);
   const [displayValue, setDisplayValue] = useState(0);
   const animFrameRef = useRef<number>(0);
-  const { refreshProfile, updateTokensOptimistic, profile } = useAuth();
+  const { refreshProfile, updateTokensOptimistic, profile, user: authUser } = useAuth();
 
   const fetchStatus = useCallback(async (): Promise<number> => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return 0;
+      if (!authUser?.id) return 0;
 
       const now = new Date();
       const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
@@ -55,7 +54,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
       const { data, error } = await supabase
         .from('tap_earnings')
         .select('tokens_earned')
-        .eq('user_id', user.id)
+        .eq('user_id', authUser.id)
         .gte('created_at', startOfDay);
 
       if (error || !data) return 0;
@@ -63,7 +62,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     } catch {
       return 0;
     }
-  }, []);
+  }, [authUser?.id]);
 
   useEffect(() => {
     if (open) {
@@ -148,7 +147,7 @@ export function TapToEarnModal({ open, onOpenChange }: TapToEarnModalProps) {
     const tokensToEarn = tapCount * 1;
 
     try {
-      const result = await earnTokens(tapCount);
+      const result = await earnTokens(tapCount, authUser?.id);
 
       const [newEarnedToday] = await Promise.all([
         fetchStatus(),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DailyLeaderboardModal } from "./daily-leaderboard-modal";
@@ -8,6 +8,7 @@ import { DailyLeaderboardModal } from "./daily-leaderboard-modal";
 export function DailyLeaderboardFAB() {
   const [modalOpen, setModalOpen] = useState(false);
   const [hasClaimableReward, setHasClaimableReward] = useState(false);
+  const checkedRef = useRef(false);
 
   const checkRewardStatus = useCallback(async () => {
     try {
@@ -26,20 +27,32 @@ export function DailyLeaderboardFAB() {
         setHasClaimableReward(false);
       }
     } catch (error) {
-      console.error('[DAILY_LEADERBOARD_FAB] Error checking reward status:', error);
       setHasClaimableReward(false);
     }
   }, []);
 
   useEffect(() => {
     checkRewardStatus();
-    const interval = setInterval(checkRewardStatus, 30000);
+    checkedRef.current = true;
 
-    return () => clearInterval(interval);
+    const interval = setInterval(checkRewardStatus, 300000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkRewardStatus();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [checkRewardStatus]);
 
   useEffect(() => {
-    if (!modalOpen) {
+    if (!modalOpen && checkedRef.current) {
       checkRewardStatus();
     }
   }, [modalOpen, checkRewardStatus]);
